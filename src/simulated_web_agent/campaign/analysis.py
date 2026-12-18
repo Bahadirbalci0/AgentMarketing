@@ -1,0 +1,147 @@
+"""Turn persona answers into numbers. Pure functions, no model calls."""
+
+from __future__ import annotations
+
+from collections import Counter
+from statistics import mean
+from typing import Any, Optional
+
+from .study import Study
+
+
+def _share(flags: list[bool]) -> float:
+    return sum(flags) / len(flags) if flags else 0.0
+
+
+def _crossing(xs: list[float], a: list[float], b: list[float]) -> Optional[float]:
+    """First price where curve a - b changes sign, linearly interpolated."""
+    for i in range(1, len(xs)):
+        d0, d1 = a[i - 1] - b[i - 1], a[i] - b[i]
+        if d0 == 0:
+            return xs[i - 1]
+        if d0 * d1 < 0:
+            t = d0 / (d0 - d1)
+            return xs[i - 1] + t * (xs[i] - xs[i - 1])
+    return None
+
+
+def van_westendorp(points: list[dict]) -> Optional[dict]:
+    """Price sensitivity meter from (too_cheap, cheap, expensive, too_expensive).
+
+    Curves at each price p, as shares of respondents:
+      too_cheap(p)      answered too_cheap >= p   (falls with p)
+      not_cheap(p)      1 - [cheap >= p]          (rises)
+      expensive(p)      answered expensive <= p   (rises)
+      not_expensive(p)  1 - expensive(p)          (falls)
+      too_expensive(p)  answered too_expensive <= p (rises)
+    Points: marginal cheapness (too_cheap x not_cheap), marginal expensiveness
+    (too_expensive x not_expensive), optimal (too_cheap x too_expensive),
+    indifference (not_cheap x not_expensive). The acceptable range runs from
+    marginal cheapness to marginal expensiveness.
+    """
+    if len(points) < 5:
+        return None
+    values = sorted({v for p in points for v in p.values()})
+    lo, hi = values[0], values[-1]
+    if hi <= lo:
+        return None
+    steps = 120
+    xs = [lo + (hi - lo) * i / steps for i in range(steps + 1)]
+    n = len(points)
+    too_cheap = [sum(p["too_cheap"] >= x for p in points) / n for x in xs]
+    not_cheap = [1 - sum(p["cheap"] >= x for p in points) / n for x in xs]
+    expensive = [sum(p["expensive"] <= x for p in points) / n for x in xs]
+    not_expensive = [1 - e for e in expensive]
+    too_expensive = [sum(p["too_expensive"] <= x for p in points) / n for x in xs]
+    return {
+        "n": n,
+        "marginal_cheapness": _crossing(xs, too_cheap, not_cheap),
+        "marginal_expensiveness": _crossing(xs, too_expensive, not_expensive),
+        "optimal": _crossing(xs, too_cheap, too_expensive),
+        "indifference": _crossing(xs, not_cheap, not_expensive),
+        "curves": {
+            "price": xs,
+            "too_cheap": too_cheap,
+            "not_cheap": not_cheap,
+            "not_expensive": not_expensive,
+            "too_expensive": too_expensive,
+        },
+    }
+
+
+def price_ladder(answers: list[dict], prices: list[float]) -> list[dict]:
+    """Share likely to buy (4 or 5 of 5) at each candidate price, and a revenue
+    index (price x share) to compare prices, as in Gabor-Granger testing."""
+    rows = []
+    for price in prices:
+        key = str(int(price)) if float(price).is_integer() else str(price)
+        scores = [a["intent_at"].get(key) for a in answers if a.get("intent_at")]
+        scores = [s for s in scores if s is not None]
+        likely = _share([s >= 4 for s in scores])
+        rows.append(
+            {"price": price, "n": len(scores), "likely_share": likely, "revenue_index": price * likely}
+        )
+    if rows:
+        best = max(rows, key=lambda r: r["revenue_index"])
+        for r in rows:
+            r["best"] = r is best and best["revenue_index"] > 0
+    return rows
+
+
+def analyze(study: Study, personas: list[dict], answers: list[dict]) -> dict[str, Any]:
+    n = len(answers)
+    interest = [a["interest"] for a in answers if a.get("interest") is not None]
+    buy = Counter(a.get("would_buy") for a in answers if a.get("would_buy"))
+    result: dict[str, Any] = {
+        "n": n,
+        "interest_mean": mean(interest) if interest else None,
+        "would_buy": {k: buy.get(k, 0) / n if n else 0 for k in ("yes", "maybe", "no")},
+    }
+
+    # by adopter segment
+    seg: dict[str, list[str]] = {}
+    for p, a in zip(personas, answers):
+        if a.get("would_buy"):
+            seg.setdefault(p.get("segment", "?"), []).append(a["would_buy"])
+    result["by_segment"] = {
+        s: {"n": len(v), "yes": v.count("yes") / len(v), "maybe": v.count("maybe") / len(v)}
+        for s, v in seg.items()
+    }
+
+    if study.ask_price:
+        points = [a["price"] for a in answers if a.get("price")]
+        result["price"] = {
+            "van_westendorp": van_westendorp(points),
+            "ladder": price_ladder(answers, study.candidate_prices),
+            "valid_answers": len(points),
+        }
+    if study.ask_timing:
+        months = Counter(
+            a["timing"]["best_month"] for a in answers if a.get("timing") and a["timing"]["best_month"]
+        )
+        total = sum(months.values())
+        result["timing"] = {
+            "months": {m: months.get(m, 0) / total if total else 0 for m in range(1, 13)},
+            "top": [m for m, _ in months.most_common(3)],
+        }
+    if study.ask_concepts:
+        keys = [f"C{i + 1}" for i in range(len(study.concepts))]
+        concepts = []
+        prefs = Counter(a["concepts"]["preferred"] for a in answers if a.get("concepts") and a["concepts"]["preferred"])
+        total = sum(prefs.values())
+        for k, text in zip(keys, study.concepts):
+            ratings = [a["concepts"]["ratings"].get(k) for a in answers if a.get("concepts")]
+            ratings = [r for r in ratings if r is not None]
+            concepts.append(
+                {
+                    "key": k,
+                    "text": text,
+                    "mean_rating": mean(ratings) if ratings else None,
+                    "preferred_share": prefs.get(k, 0) / total if total else 0,
+                }
+            )
+        result["concepts"] = concepts
+    if study.ask_channels:
+        ch = Counter(c for a in answers for c in a.get("channels") or [])
+        result["channels"] = {c: v / n for c, v in ch.most_common()} if n else {}
+    return result

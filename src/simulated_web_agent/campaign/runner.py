@@ -1,0 +1,189 @@
+"""Run a campaign study end to end and write its files and report."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import uuid
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Awaitable, Callable, Optional
+
+from ..agent import gpt
+from ..agent.usage import BudgetExceeded, ledger
+from .analysis import analyze
+from .audience import build_panel
+from .interview import interview
+from .report import render_report
+from .study import Study
+
+MAX_PARALLEL_CALLS = 8
+
+SUMMARY_SYSTEM = """You are a senior market researcher. You get the aggregated results of a simulated customer panel (AI personas, not real people) for a product or campaign, plus samples of what the personas said.
+
+Write a short, practical brief for a founder or marketer, in {language_name}:
+- Base every claim on the numbers or quotes given. Do not invent data.
+- Say plainly when the signal is weak, mixed or the panel is small.
+- Recommendations must be concrete: a price or range, a month or window, which message, which channels, what to test next with real customers.
+- Refer to concepts by their text, never by their key (C1, C2...).
+- Remember the known bias of simulated panels: they are usually more positive and less varied than real customers, so treat purchase intent as an upper bound.
+
+Return JSON only:
+{{"headline": str, "findings": [str], "recommendations": {{"price": str, "timing": str, "message": str, "channels": str}}, "next_steps": [str], "cautions": [str]}}"""
+
+
+def estimate_cost(study: Study) -> dict[str, float]:
+    """Rough USD range before running, from measured-style token counts per
+    persona (panel + interview on Haiku 5.5) plus one summary on Sonnet 5.5."""
+    per_persona = 0.0006 + 0.0001 * len(study.custom_questions)
+    expected = study.personas * per_persona + 0.05
+    return {"low": round(expected * 0.5, 3), "expected": round(expected, 3), "high": round(expected * 2, 3)}
+
+
+def _limited(chat: Callable[..., Awaitable[str]], limit: int):
+    sem = asyncio.Semaphore(limit)
+
+    async def call(*args, **kwargs):
+        async with sem:
+            return await chat(*args, **kwargs)
+
+    return call
+
+
+def _samples(study: Study, personas: list[dict], answers: list[dict], k: int = 40) -> dict:
+    rows = []
+    for p, a in list(zip(personas, answers))[:k]:
+        row = {
+            "segment": p.get("segment"),
+            "age": p.get("age"),
+            "occupation": p.get("occupation"),
+            "would_buy": a.get("would_buy"),
+            "quote": a.get("quote"),
+            "hesitation": a.get("hesitation"),
+            "convince": a.get("convince"),
+        }
+        if a.get("timing"):
+            row["timing_why"] = a["timing"].get("why")
+        if a.get("concepts"):
+            row["concept_why"] = a["concepts"].get("why")
+        if a.get("custom"):
+            row["custom"] = a["custom"]
+        rows.append(row)
+    return {"answers": rows, "custom_questions": study.custom_questions}
+
+
+def _compact_stats(stats: dict) -> dict:
+    """Stats without the long curve arrays, for the summary prompt."""
+    out = json.loads(json.dumps(stats, default=str))
+    vw = (out.get("price") or {}).get("van_westendorp")
+    if vw:
+        vw.pop("curves", None)
+    return out
+
+
+async def summarize(study: Study, stats: dict, personas, answers, chat) -> dict:
+    language_name = "Turkish" if study.language == "tr" else "English"
+    payload = {
+        "product": {"name": study.product_name, "description": study.product_description},
+        "audience": study.audience,
+        "country": study.country,
+        "currency": study.currency,
+        "concepts": {f"C{i + 1}": c for i, c in enumerate(study.concepts)},
+        "stats": _compact_stats(stats),
+        "samples": _samples(study, personas, answers),
+    }
+    raw = await chat(
+        [
+            {"role": "system", "content": SUMMARY_SYSTEM.format(language_name=language_name)},
+            {"role": "user", "content": json.dumps(payload, ensure_ascii=False, default=str)},
+        ],
+        json_mode=True,
+        model="large",
+        purpose="campaign_summary",
+    )
+    return json.loads(raw)
+
+
+async def run_study(
+    study: Study,
+    out_dir: Optional[Path] = None,
+    chat: Optional[Callable[..., Awaitable[str]]] = None,
+    on_progress: Optional[Callable[[dict], None]] = None,
+) -> dict[str, Any]:
+    """Build the panel, interview everyone, analyse, summarise, write the report.
+
+    Returns a dict with the output folder, stats, summary and cost. If the
+    spending limit is reached midway, the report is still written from the
+    answers collected so far and marked as partial.
+    """
+    chat = _limited(chat or gpt.async_chat, MAX_PARALLEL_CALLS)
+    ping = on_progress or (lambda e: None)
+    run_id = f"{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}_{uuid.uuid4().hex[:4]}"
+    out_dir = Path(out_dir or Path("runs") / f"campaign_{run_id}")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    session = ledger.start_session()
+    (out_dir / "study.json").write_text(json.dumps(study.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
+
+    partial = None
+    personas: list[dict] = []
+    answers: list[dict] = []
+    summary: dict = {}
+    try:
+        ping({"phase": "personas", "done": 0, "total": study.personas})
+        personas = await build_panel(
+            study, chat, lambda d, t: ping({"phase": "personas", "done": d, "total": t})
+        )
+        (out_dir / "personas.json").write_text(json.dumps(personas, ensure_ascii=False, indent=2), encoding="utf-8")
+
+        done = 0
+
+        async def ask(p):
+            nonlocal done
+            try:
+                a = await interview(study, p, chat)
+            except BudgetExceeded:
+                raise
+            except Exception as e:  # one bad answer should not sink the study
+                a = {"error": str(e)[:200]}
+            done += 1
+            ping({"phase": "interviews", "done": done, "total": len(personas)})
+            return a
+
+        answers = await asyncio.gather(*[ask(p) for p in personas])
+    except BudgetExceeded as e:
+        partial = str(e)
+
+    pairs = [(p, a) for p, a in zip(personas, answers) if a and "error" not in a]
+    personas_ok = [p for p, _ in pairs]
+    answers_ok = [a for _, a in pairs]
+    (out_dir / "answers.json").write_text(
+        json.dumps([{"persona_id": p["id"], **a} for p, a in pairs], ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    stats = analyze(study, personas_ok, answers_ok)
+    (out_dir / "analysis.json").write_text(json.dumps(stats, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+
+    if answers_ok and partial is None:
+        ping({"phase": "summary", "done": 0, "total": 1})
+        try:
+            summary = await summarize(study, stats, personas_ok, answers_ok, chat)
+        except BudgetExceeded as e:
+            partial = str(e)
+        except Exception as e:
+            summary = {"error": str(e)[:300]}
+        (out_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    usage = session.to_dict()
+    session.write(out_dir / "usage.json")
+    html = render_report(study, stats, summary, personas_ok, answers_ok, usage, partial)
+    (out_dir / "report.html").write_text(html, encoding="utf-8")
+    ping({"phase": "done", "done": 1, "total": 1})
+    return {
+        "out_dir": str(out_dir),
+        "report": str(out_dir / "report.html"),
+        "stats": stats,
+        "summary": summary,
+        "usage": usage,
+        "partial": partial,
+        "answered": len(answers_ok),
+    }

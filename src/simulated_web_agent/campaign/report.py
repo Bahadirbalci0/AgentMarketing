@@ -1,0 +1,355 @@
+"""Self-contained HTML report (no internet needed), in Turkish or English."""
+
+from __future__ import annotations
+
+from html import escape
+from typing import Any, Optional
+
+from .study import Study
+
+T = {
+    "tr": {
+        "title": "Kampanya ve Fikir Testi Raporu",
+        "panel": "Simüle müşteri paneli",
+        "personas": "persona",
+        "interest": "Ortalama ilgi (1-5)",
+        "would_buy": "Satın alır mı?",
+        "yes": "Evet",
+        "maybe": "Belki",
+        "no": "Hayır",
+        "summary": "Özet",
+        "findings": "Bulgular",
+        "recommendations": "Öneriler",
+        "rec_price": "Fiyat",
+        "rec_timing": "Zamanlama",
+        "rec_message": "Mesaj",
+        "rec_channels": "Kanallar",
+        "next_steps": "Sonraki adımlar",
+        "cautions": "Dikkat",
+        "price": "Fiyat",
+        "vw": "Fiyat duyarlılığı (Van Westendorp)",
+        "acceptable": "Kabul edilebilir aralık",
+        "optimal": "Optimal fiyat noktası",
+        "indifference": "Kayıtsızlık noktası",
+        "ladder": "Aday fiyatlarda satın alma niyeti",
+        "likely": "Muhtemelen alır (4-5/5)",
+        "revenue": "Gelir endeksi",
+        "best": "en yüksek gelir",
+        "timing": "En uygun ay",
+        "months": ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"],
+        "concepts": "Mesaj / konsept karşılaştırması",
+        "rating": "Ortalama beğeni",
+        "preferred": "Tercih eden",
+        "channels": "Kanallar",
+        "segments": "Benimseme segmentine göre",
+        "segment_names": {
+            "innovator": "Yenilikçi",
+            "early_adopter": "Erken benimseyen",
+            "early_majority": "Erken çoğunluk",
+            "late_majority": "Geç çoğunluk",
+            "laggard": "Geride kalan",
+        },
+        "quotes": "Personalardan sözler",
+        "hesitations": "Satın almama sebepleri",
+        "custom": "Ek sorular",
+        "cost": "Bu raporun maliyeti",
+        "calls": "model çağrısı",
+        "partial": "Harcama limitine ulaşıldı; rapor toplanan cevaplardan üretildi.",
+        "not_enough": "Yeterli geçerli cevap yok.",
+        "disclaimer": (
+            "Bu sonuçlar yapay zekâ personalarından gelir, gerçek müşterilerden değil. "
+            "Simüle paneller genellikle gerçek insanlardan daha olumlu ve daha az çeşitli cevap verir: "
+            "satın alma niyetini bir üst sınır olarak okuyun. Raporu fikirleri hızlı ve ucuza elemek ve "
+            "gerçek müşterilerle neyi test edeceğinize karar vermek için kullanın."
+        ),
+    },
+    "en": {
+        "title": "Campaign and Idea Test Report",
+        "panel": "Simulated customer panel",
+        "personas": "personas",
+        "interest": "Average interest (1-5)",
+        "would_buy": "Would buy?",
+        "yes": "Yes",
+        "maybe": "Maybe",
+        "no": "No",
+        "summary": "Summary",
+        "findings": "Findings",
+        "recommendations": "Recommendations",
+        "rec_price": "Price",
+        "rec_timing": "Timing",
+        "rec_message": "Message",
+        "rec_channels": "Channels",
+        "next_steps": "Next steps",
+        "cautions": "Cautions",
+        "price": "Price",
+        "vw": "Price sensitivity (Van Westendorp)",
+        "acceptable": "Acceptable range",
+        "optimal": "Optimal price point",
+        "indifference": "Indifference point",
+        "ladder": "Purchase intent at candidate prices",
+        "likely": "Likely to buy (4-5/5)",
+        "revenue": "Revenue index",
+        "best": "highest revenue",
+        "timing": "Best month",
+        "months": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+        "concepts": "Message / concept comparison",
+        "rating": "Average appeal",
+        "preferred": "Preferred by",
+        "channels": "Channels",
+        "segments": "By adopter segment",
+        "segment_names": {
+            "innovator": "Innovator",
+            "early_adopter": "Early adopter",
+            "early_majority": "Early majority",
+            "late_majority": "Late majority",
+            "laggard": "Laggard",
+        },
+        "quotes": "What personas said",
+        "hesitations": "Reasons not to buy",
+        "custom": "Extra questions",
+        "cost": "Cost of this report",
+        "calls": "model calls",
+        "partial": "The spending limit was reached; the report uses the answers collected so far.",
+        "not_enough": "Not enough valid answers.",
+        "disclaimer": (
+            "These results come from AI personas, not real customers. Simulated panels are usually "
+            "more positive and less varied than real people: read purchase intent as an upper bound. "
+            "Use this report to screen ideas quickly and cheaply and to decide what to test with real customers."
+        ),
+    },
+}
+
+CHANNEL_NAMES = {
+    "tr": {
+        "instagram": "Instagram", "tiktok": "TikTok", "youtube": "YouTube", "x_twitter": "X (Twitter)",
+        "linkedin": "LinkedIn", "search_engine": "Arama motoru", "marketplace": "E-ticaret pazaryeri",
+        "friends_family": "Arkadaş / aile", "influencer": "Influencer", "email": "E-posta", "tv": "TV",
+        "outdoor": "Açık hava", "in_store": "Mağaza", "other": "Diğer",
+    },
+    "en": {
+        "instagram": "Instagram", "tiktok": "TikTok", "youtube": "YouTube", "x_twitter": "X (Twitter)",
+        "linkedin": "LinkedIn", "search_engine": "Search engine", "marketplace": "Marketplace",
+        "friends_family": "Friends / family", "influencer": "Influencer", "email": "Email", "tv": "TV",
+        "outdoor": "Outdoor", "in_store": "In store", "other": "Other",
+    },
+}  # fmt: skip
+
+CSS = """
+:root{--ink:#1b1f24;--muted:#5d6670;--line:#e3e6ea;--bg:#f7f8fa;--accent:#2f6f5e;--accent2:#c2702b;--card:#fff}
+*{box-sizing:border-box}body{margin:0;font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:980px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:16px 0 8px}
+.muted{color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;margin:16px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}.kpi b{display:block;font-size:24px}
+.note{background:#fff7ea;border:1px solid #f0d9b5;border-radius:10px;padding:12px 16px;font-size:14px}
+.warn{background:#fdecec;border-color:#f3c2c2}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:10px;background:var(--accent);border-radius:5px}.bartrack{background:#eef0f2;border-radius:5px;min-width:120px}
+ul{margin:6px 0 0 18px;padding:0}li{margin:3px 0}
+blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--line);background:#fafbfc}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:#eef3f1;color:var(--accent);margin-left:6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:720px){.grid2{grid-template-columns:1fr}}
+svg text{font:11px system-ui,sans-serif;fill:#5d6670}
+"""
+
+
+def _pct(x: Optional[float]) -> str:
+    return "–" if x is None else f"%{round(x * 100)}"
+
+
+def _pct_en(x: Optional[float]) -> str:
+    return "–" if x is None else f"{round(x * 100)}%"
+
+
+def _money(x: Optional[float], cur: str) -> str:
+    if x is None:
+        return "–"
+    return f"{x:,.0f} {cur}" if x >= 100 else f"{x:,.2f} {cur}"
+
+
+def _unique(items: list[str]) -> list[str]:
+    seen, out = set(), []
+    for x in items:
+        key = " ".join(x.lower().split())
+        if key not in seen:
+            seen.add(key)
+            out.append(x)
+    return out
+
+
+def _bar_rows(rows: list[tuple[str, float, str]]) -> str:
+    out = []
+    top = max((v for _, v, _ in rows), default=0) or 1
+    for label, value, text in rows:
+        out.append(
+            f"<tr><td>{escape(label)}</td><td style='width:55%'><div class='bartrack'>"
+            f"<div class='bar' style='width:{max(value / top * 100, 1):.1f}%'></div></div></td>"
+            f"<td class='num'>{escape(text)}</td></tr>"
+        )
+    return "<table>" + "".join(out) + "</table>"
+
+
+def _vw_svg(vw: dict, t: dict, cur: str) -> str:
+    c = vw["curves"]
+    xs = c["price"]
+    w, h, pad = 640, 240, 36
+    lo, hi = xs[0], xs[-1]
+
+    def X(v):
+        return pad + (v - lo) / (hi - lo) * (w - 2 * pad)
+
+    def Y(v):
+        return h - pad + 0 - v * (h - 2 * pad)
+
+    series = [
+        ("too_cheap", "#7aa6c2", "Too cheap" if t is T["en"] else "Fazla ucuz"),
+        ("not_cheap", "#2f6f5e", "Not cheap" if t is T["en"] else "Ucuz değil"),
+        ("not_expensive", "#c2702b", "Not expensive" if t is T["en"] else "Pahalı değil"),
+        ("too_expensive", "#b23b3b", "Too expensive" if t is T["en"] else "Fazla pahalı"),
+    ]
+    parts = [f"<svg viewBox='0 0 {w} {h}' width='100%' role='img' aria-label='{escape(t['vw'])}'>"]
+    parts.append(f"<line x1='{pad}' y1='{h - pad}' x2='{w - pad}' y2='{h - pad}' stroke='#ccd'/>")
+    for frac in (0, 0.5, 1):
+        parts.append(f"<text x='4' y='{Y(frac) + 4:.0f}'>{round(frac * 100)}%</text>")
+    for i in range(5):
+        v = lo + (hi - lo) * i / 4
+        parts.append(f"<text x='{X(v) - 14:.0f}' y='{h - 12}'>{v:,.0f}</text>")
+    if vw.get("marginal_cheapness") and vw.get("marginal_expensiveness"):
+        a, b = X(vw["marginal_cheapness"]), X(vw["marginal_expensiveness"])
+        parts.append(f"<rect x='{a:.1f}' y='{pad}' width='{max(b - a, 1):.1f}' height='{h - 2 * pad}' fill='#2f6f5e' opacity='0.08'/>")
+    for key, color, _ in series:
+        pts = " ".join(f"{X(x):.1f},{Y(y):.1f}" for x, y in zip(xs, c[key]))
+        parts.append(f"<polyline points='{pts}' fill='none' stroke='{color}' stroke-width='2'/>")
+    lx = pad
+    for _, color, label in series:
+        parts.append(f"<rect x='{lx}' y='6' width='10' height='10' fill='{color}'/><text x='{lx + 14}' y='15'>{escape(label)}</text>")
+        lx += 130
+    parts.append(f"<text x='{w - pad - 40}' y='{h - 24}'>{escape(cur)}</text></svg>")
+    return "".join(parts)
+
+
+def render_report(
+    study: Study,
+    stats: dict[str, Any],
+    summary: dict[str, Any],
+    personas: list[dict],
+    answers: list[dict],
+    usage: dict,
+    partial: Optional[str] = None,
+) -> str:
+    lang = study.language
+    t = T[lang]
+    pct = _pct if lang == "tr" else _pct_en
+    cur = study.currency
+    h: list[str] = []
+    h.append(f"<!DOCTYPE html><html lang='{lang}'><head><meta charset='utf-8'>")
+    h.append("<meta name='viewport' content='width=device-width,initial-scale=1'>")
+    h.append(f"<title>{escape(t['title'])}: {escape(study.product_name)}</title><style>{CSS}</style></head><body><main>")
+    h.append(f"<h1>{escape(study.product_name)}</h1>")
+    h.append(f"<div class='muted'>{escape(t['title'])} · {escape(t['panel'])}: {stats['n']} {t['personas']} · {escape(study.country)}</div>")
+    h.append(f"<p class='note'>{escape(t['disclaimer'])}</p>")
+    if partial:
+        h.append(f"<p class='note warn'>{escape(t['partial'])}</p>")
+    if not stats["n"]:
+        h.append(f"<p class='card'>{escape(t['not_enough'])}</p></main></body></html>")
+        return "".join(h)
+
+    wb = stats["would_buy"]
+    h.append("<div class='kpis'>")
+    h.append(f"<div class='kpi'>{escape(t['interest'])}<b>{stats['interest_mean']:.1f}</b></div>" if stats.get("interest_mean") else "")
+    for k in ("yes", "maybe", "no"):
+        h.append(f"<div class='kpi'>{escape(t['would_buy'])} {escape(t[k])}<b>{pct(wb[k])}</b></div>")
+    h.append("</div>")
+
+    if summary and "error" not in summary:
+        h.append(f"<section class='card'><h2>{escape(t['summary'])}</h2>")
+        if summary.get("headline"):
+            h.append(f"<p><b>{escape(str(summary['headline']))}</b></p>")
+        if summary.get("findings"):
+            h.append(f"<h3>{escape(t['findings'])}</h3><ul>" + "".join(f"<li>{escape(str(x))}</li>" for x in summary["findings"]) + "</ul>")
+        rec = summary.get("recommendations") or {}
+        if rec:
+            h.append(f"<h3>{escape(t['recommendations'])}</h3><table>")
+            for key in ("price", "timing", "message", "channels"):
+                if rec.get(key):
+                    h.append(f"<tr><th style='width:22%'>{escape(t['rec_' + key])}</th><td>{escape(str(rec[key]))}</td></tr>")
+            h.append("</table>")
+        for key in ("next_steps", "cautions"):
+            if summary.get(key):
+                h.append(f"<h3>{escape(t[key])}</h3><ul>" + "".join(f"<li>{escape(str(x))}</li>" for x in summary[key]) + "</ul>")
+        h.append("</section>")
+
+    price = stats.get("price")
+    if price:
+        h.append(f"<section class='card'><h2>{escape(t['price'])}</h2>")
+        vw = price.get("van_westendorp")
+        if vw:
+            h.append(f"<h3>{escape(t['vw'])}</h3>")
+            h.append(
+                f"<p>{escape(t['acceptable'])}: <b>{_money(vw['marginal_cheapness'], cur)} – {_money(vw['marginal_expensiveness'], cur)}</b>"
+                f" · {escape(t['optimal'])}: <b>{_money(vw['optimal'], cur)}</b>"
+                f" · {escape(t['indifference'])}: <b>{_money(vw['indifference'], cur)}</b></p>"
+            )
+            h.append(_vw_svg(vw, t, cur))
+        if price.get("ladder"):
+            h.append(f"<h3>{escape(t['ladder'])}</h3><table><tr><th>{escape(t['price'])}</th><th class='num'>{escape(t['likely'])}</th><th class='num'>{escape(t['revenue'])}</th></tr>")
+            for r in price["ladder"]:
+                best = f"<span class='pill'>{escape(t['best'])}</span>" if r.get("best") else ""
+                h.append(f"<tr><td>{_money(r['price'], cur)}{best}</td><td class='num'>{pct(r['likely_share'])}</td><td class='num'>{r['revenue_index']:,.1f}</td></tr>")
+            h.append("</table>")
+        h.append("</section>")
+
+    timing = stats.get("timing")
+    if timing:
+        rows = [(t["months"][m - 1], v, pct(v)) for m, v in timing["months"].items()]
+        h.append(f"<section class='card'><h2>{escape(t['timing'])}</h2>{_bar_rows(rows)}</section>")
+
+    if stats.get("concepts"):
+        h.append(f"<section class='card'><h2>{escape(t['concepts'])}</h2><table><tr><th></th><th class='num'>{escape(t['rating'])}</th><th class='num'>{escape(t['preferred'])}</th></tr>")
+        for c in sorted(stats["concepts"], key=lambda c: -(c["preferred_share"] or 0)):
+            rating = f"{c['mean_rating']:.2f}" if c["mean_rating"] is not None else "–"
+            h.append(f"<tr><td>{escape(c['text'])}</td><td class='num'>{rating}</td><td class='num'>{pct(c['preferred_share'])}</td></tr>")
+        h.append("</table></section>")
+
+    h.append("<div class='grid2'>")
+    if stats.get("channels"):
+        names = CHANNEL_NAMES[lang]
+        rows = [(names.get(k, k), v, pct(v)) for k, v in stats["channels"].items()]
+        h.append(f"<section class='card'><h2>{escape(t['channels'])}</h2>{_bar_rows(rows)}</section>")
+    if stats.get("by_segment"):
+        order = ["innovator", "early_adopter", "early_majority", "late_majority", "laggard"]
+        rows = []
+        for s in order:
+            if s in stats["by_segment"]:
+                v = stats["by_segment"][s]
+                rows.append((f"{t['segment_names'][s]} (n={v['n']})", v["yes"], f"{t['yes']} {pct(v['yes'])}"))
+        h.append(f"<section class='card'><h2>{escape(t['segments'])}</h2>{_bar_rows(rows)}</section>")
+    h.append("</div>")
+
+    quotes = [(p, a) for p, a in zip(personas, answers) if a.get("quote")][:8]
+    if quotes:
+        h.append(f"<section class='card'><h2>{escape(t['quotes'])}</h2>")
+        for p, a in quotes:
+            who = ", ".join(str(x) for x in (p.get("name"), p.get("age"), p.get("occupation")) if x)
+            h.append(f"<blockquote>“{escape(a['quote'])}”<div class='muted'>{escape(who)} · {escape(t['segment_names'].get(p.get('segment'), ''))} · {escape(t.get(a.get('would_buy') or '', '') or '')}</div></blockquote>")
+        h.append("</section>")
+
+    hes = _unique([a["hesitation"] for a in answers if a.get("hesitation")])[:12]
+    if hes:
+        h.append(f"<section class='card'><h2>{escape(t['hesitations'])}</h2><ul>" + "".join(f"<li>{escape(x)}</li>" for x in hes) + "</ul></section>")
+
+    if study.custom_questions:
+        h.append(f"<section class='card'><h2>{escape(t['custom'])}</h2>")
+        for i, q in enumerate(study.custom_questions):
+            replies = [a["custom"].get(f"q{i + 1}") for a in answers if a.get("custom")]
+            replies = _unique([r for r in replies if r])[:8]
+            h.append(f"<h3>{escape(q)}</h3><ul>" + "".join(f"<li>{escape(r)}</li>" for r in replies) + "</ul>")
+        h.append("</section>")
+
+    tot = usage.get("total", {})
+    cost = f"${tot.get('cost_usd', 0):.4f}" if tot.get("cost_known", True) else "?"
+    h.append(f"<p class='muted'>{escape(t['cost'])}: {cost} · {tot.get('calls', 0)} {escape(t['calls'])}</p>")
+    h.append("</main></body></html>")
+    return "".join(h)
