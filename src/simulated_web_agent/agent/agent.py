@@ -78,7 +78,9 @@ class Agent:
                 {"role": "system", "content": PERCEIVE_PROMPT},
                 {"role": "user", "content": environment_full},
             ]
-            result = await async_chat(request, json_mode=True, max_tokens=64000)
+            result = await async_chat(
+                request, json_mode=True, max_tokens=64000, purpose="perceive"
+            )
             result = json.loads(result)
             print(result)
             self.observation = result["observations"][0]
@@ -127,6 +129,7 @@ class Agent:
                     },
                 ],
                 json_mode=True,
+                purpose="feedback",
             )
         resp = json.loads(resp)
         logger.info("feedback: %s", resp)
@@ -141,6 +144,9 @@ class Agent:
         #     i for i in self.memory.memories if i.timestamp >= self.memory.timestamp - 1
         # ]
         memories = self.memory.memories[self.last_reflect_index :]
+        if not memories:
+            # nothing new since the last reflection: skip the large-model call
+            return
         self.last_reflect_index = len(self.memory.memories)
         memories = self.format_memories(memories)
         model_input = {
@@ -157,11 +163,15 @@ class Agent:
             log=False,
             json_mode=True,
             model="large",
+            purpose="reflect",
         )
         reflections = json.loads(reflections)["insights"]
         logger.info("reflections: %s", reflections)
         for r in reflections:
             await self.memory.add_memory_piece(Reflection(r, self.memory))
+        # Don't count our own insights as new material for the next reflection;
+        # otherwise every reflection triggers another one.
+        self.last_reflect_index = len(self.memory.memories)
         # todo
 
         # logger.info(
@@ -239,6 +249,7 @@ class Agent:
             log=False,
             json_mode=True,
             model="large",
+            purpose="wonder",
         )
         resp = json.loads(resp)
         logger.info("wondering: %s", resp)
@@ -285,6 +296,7 @@ class Agent:
                     json_mode=True,
                     # enable_thinking=True,
                     model="large",
+                    purpose="plan",
                 )
                 # # print(resp)
                 resp = resp
@@ -318,8 +330,14 @@ class Agent:
             memories = self.format_memories(memories)
             assert self.current_plan is not None
             clickables = [e for e in env["clickable_elements"] if e is not None]
-            inputs = [e for e in env["clickable_elements"] if e is not None]
-            selects = [e for e in env["clickable_elements"] if e is not None]
+            # Previously all three lists were copies of clickable_elements, so the
+            # same ids were sent three times per step. Use the parser's own lists.
+            inputs = [
+                e["id"] for e in env.get("input_elements") or [] if e and e.get("id")
+            ]
+            selects = [
+                e["id"] for e in env.get("select_elements") or [] if e and e.get("id")
+            ]
             action = await async_chat(
                 [
                     {"role": "system", "content": ACTION_PROMPT},
@@ -344,6 +362,7 @@ class Agent:
                 ],
                 # model="anthropic.claude-3-5-sonnet-20240620-v1:0",
                 json_mode=True,
+                purpose="act",
             )
         actions = json.loads(action)
         logger.info("actions: %s", actions)

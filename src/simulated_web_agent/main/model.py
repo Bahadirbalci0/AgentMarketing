@@ -135,9 +135,16 @@ class AgentPolicy(BasePolicy):
         # self.action_trace_file = (self.run_path / "action_trace.txt").open("w")
         # self.env_trace_file = (self.run_path / "env_trace.txt").open("w")
         self.slow_loop_task = None
+        # Set once per step after new observations land. The slow loop used to
+        # run reflect/wonder back to back without waiting, so it kept calling the
+        # large model while the agent was idle (page loads, sleeps). Now it runs
+        # at most once per step; steps that finish faster are coalesced.
+        self.new_step = asyncio.Event()
 
     async def slow_loop(self):
         while True:
+            await self.new_step.wait()
+            self.new_step.clear()
             await self.agent.reflect()
             await self.agent.wonder()
             await self.agent.memory.update()
@@ -165,6 +172,7 @@ class AgentPolicy(BasePolicy):
             )
         else:
             await self.agent.perceive(observation["html"])
+        self.new_step.set()
         if self.slow_loop_task is None:
             self.slow_loop_task = asyncio.create_task(self.slow_loop())
         # if self.agent.memory.timestamp != 0:
