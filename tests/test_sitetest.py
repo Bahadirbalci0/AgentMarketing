@@ -20,7 +20,7 @@ def test_site_test_with_fake_sessions(tmp_path):
     async def chat(messages, **kw):
         req = json.loads(messages[1]["content"])
         if kw["purpose"] == "persona":
-            return json.dumps({"personas": [{"slot": s["slot"], "name": f"P{s['slot']}", "age": 30} for s in req["slots"]]})
+            return json.dumps({"personas": [{"slot": s["slot"], "name": f"P{s['slot']}", "age": s.get("age", 30)} for s in req["slots"]]})
         if kw["purpose"] == "survey":
             return json.dumps({"completed": "partly", "ease": 3, "confusing": ["Kayıt butonu görünmüyordu"], "liked": ["Sade"], "would_continue": "maybe", "quote": "Butonu zor buldum."})
         return json.dumps({"headline": "Kayıt butonu gizli", "problems": ["Buton alt kısımda"], "fixes": ["Butonu yukarı taşı"], "positives": ["Sade tasarım"]})

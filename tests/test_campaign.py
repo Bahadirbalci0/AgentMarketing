@@ -38,7 +38,7 @@ def fake_chat_factory(study):
             return json.dumps(
                 {
                     "personas": [
-                        {"slot": s["slot"], "name": f"Kişi {s['slot']}", "age": 25 + s["slot"], "occupation": "yazılımcı"}
+                        {"slot": s["slot"], "name": f"Kişi {s['slot']}", "age": s.get("age", 25 + s["slot"]), "occupation": "yazılımcı"}
                         for s in req["slots"]
                     ]
                 }

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
-from typing import Any
+from typing import Any, Optional
+
+from . import demographics
 
 CHANNELS = [
     "instagram",
@@ -33,6 +35,11 @@ class Study:
     country: str = "Türkiye"
     currency: str = "TRY"
     personas: int = 30
+    # optional panel filters; for Turkey, demographics are drawn from TÜİK data
+    age_min: Optional[int] = None
+    age_max: Optional[int] = None
+    gender: str = "any"  # any | female | male
+    cities: list[str] = field(default_factory=list)
     # modules
     ask_price: bool = True
     candidate_prices: list[float] = field(default_factory=list)
@@ -64,6 +71,7 @@ class Study:
         if not 1 <= int(self.personas) <= 500:
             raise ValueError("personas must be between 1 and 500")
         self.personas = int(self.personas)
+        validate_panel_filters(self)
         self.candidate_prices = sorted(
             {float(p) for p in self.candidate_prices if float(p) > 0}
         )[:8]
@@ -73,3 +81,22 @@ class Study:
         self.custom_questions = [
             q.strip() for q in self.custom_questions if q and q.strip()
         ][:5]
+
+
+def validate_panel_filters(obj) -> None:
+    """Normalise and check age_min, age_max, gender and cities on a Study or SiteTest."""
+    lo_limit, hi_limit = demographics.AGE_LIMITS
+    for name in ("age_min", "age_max"):
+        value = getattr(obj, name)
+        value = None if value in (None, "") else int(value)
+        if value is not None and not lo_limit <= value <= hi_limit:
+            raise ValueError(f"{name} must be between {lo_limit} and {hi_limit}")
+        setattr(obj, name, value)
+    if obj.age_min is not None and obj.age_max is not None and obj.age_min > obj.age_max:
+        raise ValueError("age_min must not be greater than age_max")
+    obj.gender = (obj.gender or "any").strip().lower()
+    if obj.gender not in demographics.GENDERS:
+        raise ValueError("gender must be 'any', 'female' or 'male'")
+    cities = obj.cities.split(",") if isinstance(obj.cities, str) else list(obj.cities or [])
+    cities = [c.strip() for c in cities if c and c.strip()]
+    obj.cities = demographics.canonical_cities(cities) if demographics.is_turkey(obj.country) else cities
