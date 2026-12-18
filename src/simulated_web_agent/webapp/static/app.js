@@ -20,6 +20,7 @@ const I18N = {
     m_concepts: "Mesaj / konsept karşılaştırması", m_concepts_hint: "slogan, teklif veya konseptlerden hangisi daha çekici",
     f_concepts: "Her satıra bir seçenek (2-5)", ph_concepts: "Her sabah taze kahve\nKahvecide ödediğinin yarısına\nYerel kavurmacıları destekle",
     m_channels: "Kanallar", m_channels_hint: "insanlar bunu nerede görür, nereden alır",
+    m_image: "Görsel (isteğe bağlı)", m_image_hint: "reklam, ambalaj, logo, afiş: personalar görsele de puan verir (PNG, JPEG, WebP, GIF; en fazla 5 MB)",
     m_custom: "Kendi soruların", f_custom: "Her satıra bir soru (en fazla 5)", ph_custom: "Bunu hediye olarak alır mısın?",
     f_budget: "Harcama limiti ($)", run: "Testi başlat",
     est: (e) => `Tahmini maliyet: ~$${e.expected} (aralık $${e.low}–$${e.high})`,
@@ -62,6 +63,7 @@ const I18N = {
     m_concepts: "Message / concept comparison", m_concepts_hint: "which slogan, offer or concept appeals more",
     f_concepts: "One option per line (2-5)", ph_concepts: "Fresh coffee every morning\nHalf what you pay at the café\nSupport local roasters",
     m_channels: "Channels", m_channels_hint: "where people would notice and buy this",
+    m_image: "Image (optional)", m_image_hint: "ad, packaging, logo, poster: personas also rate the visual (PNG, JPEG, WebP, GIF; up to 5 MB)",
     m_custom: "Your own questions", f_custom: "One question per line (up to 5)", ph_custom: "Would you buy this as a gift?",
     f_budget: "Spending limit ($)", run: "Start test",
     est: (e) => `Estimated cost: ~$${e.expected} (range $${e.low}–$${e.high})`,
@@ -102,17 +104,27 @@ function applyLang() {
   loadSettings();
 }
 
+async function parseResponse(r) {
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(data.error || r.statusText), { status: r.status, data });
+  return data;
+}
+
 function api(path, body) {
   const opts = body === undefined ? {} : {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-AgentMarketing": "1" },
     body: JSON.stringify(body),
   };
-  return fetch(path, opts).then(async (r) => {
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw Object.assign(new Error(data.error || r.statusText), { status: r.status, data });
-    return data;
-  });
+  return fetch(path, opts).then(parseResponse);
+}
+
+const imageFile = () => $("#campaign-form").elements.image.files[0];
+
+function uploadImage(file) {
+  const body = new FormData();
+  body.append("file", file);
+  return fetch("/api/uploads", { method: "POST", headers: { "X-AgentMarketing": "1" }, body }).then(parseResponse);
 }
 
 function showTab(name) {
@@ -149,8 +161,8 @@ function updateEstimates() {
   clearTimeout(estTimer);
   estTimer = setTimeout(() => {
     const p = campaignParams();
-    const est = (kind, params, el) => api("/api/estimate", { kind, params }).then((e) => { el.textContent = t("est")(e) + (e.provider === "openai" ? t("openai_note") : ""); }).catch(() => { el.textContent = ""; });
-    est("campaign", { ...p, product_name: p.product_name || "x", product_description: p.product_description || "x", audience: p.audience || "x", ask_concepts: false }, $("#campaign-estimate"));
+    const est = (kind, params, el, extra = {}) => api("/api/estimate", { kind, params, ...extra }).then((e) => { el.textContent = t("est")(e) + (e.provider === "openai" ? t("openai_note") : ""); }).catch(() => { el.textContent = ""; });
+    est("campaign", { ...p, product_name: p.product_name || "x", product_description: p.product_description || "x", audience: p.audience || "x", ask_concepts: false }, $("#campaign-estimate"), { has_image: !!imageFile() });
     const s = siteParams();
     est("site", { ...s, url: s.url || "https://example.com", task: s.task || "x", audience: s.audience || "x" }, $("#site-estimate"));
   }, 300);
@@ -240,10 +252,29 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#lang").addEventListener("change", (e) => { lang = e.target.value; localStorage.setItem("am_lang", lang); applyLang(); });
   $("#campaign-form").addEventListener("input", updateEstimates);
   $("#site-form").addEventListener("input", updateEstimates);
-  $("#campaign-form").addEventListener("submit", (e) => {
+  $("#campaign-form").elements.image.addEventListener("change", () => {
+    const img = $("#image-preview");
+    if (img.src) URL.revokeObjectURL(img.src);
+    const file = imageFile();
+    img.src = file ? URL.createObjectURL(file) : "";
+    img.classList.toggle("hidden", !file);
+  });
+  $("#campaign-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.target;
-    startJob("campaign", campaignParams(), Number(f.elements.budget_usd.value), $("button[type=submit]", f));
+    const button = $("button[type=submit]", f);
+    const params = campaignParams();
+    if (imageFile()) {
+      button.disabled = true;
+      try {
+        params.image = (await uploadImage(imageFile())).id;
+      } catch (err) {
+        button.disabled = false;
+        alertBox(err.message);
+        return;
+      }
+    }
+    startJob("campaign", params, Number(f.elements.budget_usd.value), button);
   });
   $("#site-form").addEventListener("submit", (e) => {
     e.preventDefault();

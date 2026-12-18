@@ -57,6 +57,11 @@
         <b data-i18n="m_custom"></b>
         <label class="sub"><span data-i18n="f_custom"></span><textarea name="custom_questions" rows="2" data-ph="ph_custom"></textarea></label>
       </div>
+      <div class="module">
+        <b data-i18n="m_image"></b> <span class="muted" data-i18n="m_image_hint"></span>
+        <label class="sub"><input name="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+        <img id="image-preview" class="sub preview hidden" alt="">
+      </div>
       <div class="runbar">
         <label class="budget"><span data-i18n="f_budget"></span><input name="budget_usd" type="number" min="0.1" step="0.1" value="2"></label>
         <div class="estimate" id="campaign-estimate"></div>
