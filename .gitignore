@@ -144,3 +144,6 @@ old_data
 
 # Output of the batch runner
 /personas.json
+
+# Claude Code local files (agent worktrees, settings)
+.claude/

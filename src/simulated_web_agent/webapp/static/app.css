@@ -6,7 +6,7 @@ body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 nav{display:flex;gap:4px;flex:1}
 .tab{border:0;background:none;padding:8px 12px;border-radius:8px;font:inherit;color:var(--muted);cursor:pointer}
 .tab:hover{background:#f0f2f4}.tab.active{background:#eef3f1;color:var(--accent);font-weight:600}
-#lang{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+#lang{width:auto;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
 main{max-width:860px;margin:0 auto;padding:28px 20px 80px}
 h1{font-size:24px;margin:0 0 6px}h2{font-size:16px;margin:24px 0 10px}
 .lead{color:var(--muted);margin:0 0 20px}.muted{color:var(--muted)}
