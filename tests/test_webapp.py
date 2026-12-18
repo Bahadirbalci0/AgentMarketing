@@ -2,7 +2,6 @@ import time
 from types import SimpleNamespace
 
 import pytest
-
 from dotenv import dotenv_values
 
 from simulated_web_agent.webapp import server
