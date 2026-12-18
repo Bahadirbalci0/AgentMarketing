@@ -124,6 +124,22 @@
     <p id="job-phase" class="muted"></p>
     <div id="job-result"></div>
   </section>
+
+  <!-- Persona chat -->
+  <section id="chat" class="panel hidden">
+    <div class="chat-head"><h2 data-i18n="chat_title"></h2><button type="button" id="chat-close" class="link" data-i18n="chat_close"></button></div>
+    <p class="muted" data-i18n="chat_note"></p>
+    <div id="chat-personas"></div>
+    <div id="chat-box" class="hidden">
+      <div><button type="button" id="chat-back" class="link" data-i18n="chat_back"></button> <b id="chat-who"></b></div>
+      <div id="chat-log"></div>
+      <form id="chat-form" class="chat-form">
+        <input name="q" maxlength="2000" autocomplete="off" required data-ph="chat_ph">
+        <button type="submit" class="primary" data-i18n="chat_send"></button>
+      </form>
+      <p id="chat-status" class="muted"></p>
+    </div>
+  </section>
 </main>
 <script src="/static/app.js"></script>
 </body>
