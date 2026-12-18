@@ -141,6 +141,18 @@ def analyze(study: Study, personas: list[dict], answers: list[dict]) -> dict[str
                 }
             )
         result["concepts"] = concepts
+    if study.image:
+        appeal = [
+            a["image_reaction"]["appeal"]
+            for a in answers
+            if a.get("image_reaction") and a["image_reaction"]["appeal"] is not None
+        ]
+        scores = Counter(round(x) for x in appeal)
+        result["image"] = {
+            "n": len(appeal),
+            "appeal_mean": mean(appeal) if appeal else None,
+            "appeal": {s: scores[s] / len(appeal) if appeal else 0 for s in range(1, 6)},
+        }
     if study.ask_channels:
         ch = Counter(c for a in answers for c in a.get("channels") or [])
         result["channels"] = {c: v / n for c, v in ch.most_common()} if n else {}

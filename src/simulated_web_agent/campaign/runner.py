@@ -9,16 +9,18 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Optional
 
-from ..agent import gpt
+from ..agent import anthropic_provider, gpt
 from ..agent.usage import BudgetExceeded, ledger
 from .analysis import analyze
 from .audience import build_panel
+from .image import data_uri
 from .interview import interview
 from .pricing import cost_factors
 from .report import render_report
 from .study import Study
 
 MAX_PARALLEL_CALLS = 8
+IMAGE_TOKENS = 1600  # input tokens an attached image adds to each interview
 
 SUMMARY_SYSTEM = """You are a senior market researcher. You get the aggregated results of a simulated customer panel (AI personas, not real people) for a product or campaign, plus samples of what the personas said.
 
@@ -27,20 +29,26 @@ Write a short, practical brief for a founder or marketer, in {language_name}:
 - Say plainly when the signal is weak, mixed or the panel is small.
 - Recommendations must be concrete: a price or range, a month or window, which message, which channels, what to test next with real customers.
 - Refer to concepts by their text, never by their key (C1, C2...).
+- If stats has "image", the panel rated an attached visual (ad, packaging, logo or poster) from 1 to 5: say how it landed and what to change in the message recommendation.
 - Remember the known bias of simulated panels: they are usually more positive and less varied than real customers, so treat purchase intent as an upper bound.
 
 Return JSON only:
 {{"headline": str, "findings": [str], "recommendations": {{"price": str, "timing": str, "message": str, "channels": str}}, "next_steps": [str], "cautions": [str]}}"""
 
 
-def estimate_cost(study: Study, provider: str = "anthropic") -> dict[str, float]:
+def estimate_cost(
+    study: Study, provider: str = "anthropic", with_image: bool = False
+) -> dict[str, float]:
     """Rough USD range before running, from token counts per persona (panel
     and interview on the small model, Haiku 5.5 by default) plus one summary
-    on the large model (Sonnet 5.5), scaled for the provider's prices."""
+    on the large model (Sonnet 5.5), scaled for the provider's prices.
+    ``with_image`` counts an image that is chosen but not uploaded yet."""
     small, large = cost_factors(provider)
     per_persona = 0.0006 + 0.0001 * len(study.custom_questions)
     if study.ask_price and study.candidate_prices:
         per_persona += 0.0003  # separate price-intent question
+    if study.image or with_image:
+        per_persona += IMAGE_TOKENS * anthropic_provider.PRICES["claude-haiku-5-5"][0] / 1e6
     expected = study.personas * per_persona * small + 0.05 * large
     return {"low": round(expected * 0.5, 3), "expected": round(expected, 3), "high": round(expected * 2, 3)}
 
@@ -73,6 +81,8 @@ def _samples(study: Study, personas: list[dict], answers: list[dict], k: int = 4
             row["concept_why"] = a["concepts"].get("why")
         if a.get("custom"):
             row["custom"] = a["custom"]
+        if a.get("image_reaction"):
+            row["image_comment"] = a["image_reaction"].get("comment")
         rows.append(row)
     return {"answers": rows, "custom_questions": study.custom_questions}
 
@@ -114,13 +124,18 @@ async def run_study(
     out_dir: Optional[Path] = None,
     chat: Optional[Callable[..., Awaitable[str]]] = None,
     on_progress: Optional[Callable[[dict], None]] = None,
+    image: Optional[bytes] = None,
 ) -> dict[str, Any]:
     """Build the panel, interview everyone, analyse, summarise, write the report.
 
-    Returns a dict with the output folder, stats, summary and cost. If the
-    spending limit is reached midway, the report is still written from the
-    answers collected so far and marked as partial.
+    ``image`` holds the bytes of the upload named by ``study.image``; the
+    caller resolves the id. Returns a dict with the output folder, stats,
+    summary and cost. If the spending limit is reached midway, the report is
+    still written from the answers collected so far and marked as partial.
     """
+    if bool(study.image) != (image is not None):
+        raise ValueError("study.image and the image bytes must be given together")
+    image_uri = data_uri(image) if image is not None else None
     chat = _limited(chat or gpt.async_chat, MAX_PARALLEL_CALLS)
     ping = on_progress or (lambda e: None)
     run_id = f"{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}_{uuid.uuid4().hex[:4]}"
@@ -148,7 +163,7 @@ async def run_study(
             if stopped:  # limit already reached: do not start new interviews
                 return None
             try:
-                a = await interview(study, p, chat)
+                a = await interview(study, p, chat, image_uri)
             except BudgetExceeded as e:
                 # Keep the answers already collected; the others return None.
                 stopped.append(str(e))
@@ -187,7 +202,7 @@ async def run_study(
 
     usage = session.to_dict()
     session.write(out_dir / "usage.json")
-    html = render_report(study, stats, summary, personas_ok, answers_ok, usage, partial)
+    html = render_report(study, stats, summary, personas_ok, answers_ok, usage, partial, image_uri)
     (out_dir / "report.html").write_text(html, encoding="utf-8")
     ping({"phase": "done", "done": 1, "total": 1})
     return {
