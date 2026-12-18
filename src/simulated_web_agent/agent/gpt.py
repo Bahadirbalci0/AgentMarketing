@@ -224,8 +224,9 @@ def apply_config(cfg) -> None:
     global provider, embedding_provider
     provider = cfg.get("llm_provider", provider)
     embedding_provider = cfg.get("embedding_provider", embedding_provider)
-    budget = cfg.get("budget_usd", None)
-    ledger.budget_usd = float(budget) if budget is not None else None
+    if ledger.budget_override is None:  # a limit set in the app wins over the file
+        budget = cfg.get("budget_usd", None)
+        ledger.budget_usd = float(budget) if budget is not None else None
 
 
 def with_prompt_cache(messages, provider_name=None):

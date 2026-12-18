@@ -145,9 +145,17 @@ class _Ledgers:
         self.total = UsageLedger()
         # Spending limit in USD for the whole process (None = no limit).
         self.budget_usd: Optional[float] = None
+        # Set by the app for the current job; config files then leave it alone.
+        self.budget_override: Optional[float] = None
         self.session: ContextVar[Optional[UsageLedger]] = ContextVar(
             "usage_session_ledger", default=None
         )
+
+    def start_job(self, budget_usd: Optional[float]) -> None:
+        """Start counting from zero for one job with its own spending limit."""
+        self.total.reset()
+        self.budget_override = budget_usd
+        self.budget_usd = budget_usd
 
     def record(self, purpose: Optional[str], totals: UsageTotals) -> None:
         self.total.record(purpose, totals)
