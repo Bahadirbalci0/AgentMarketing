@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 import time
 from pathlib import Path
 from typing import Any, Dict, cast
@@ -18,6 +19,7 @@ from anthropic.types.beta import (
 from dotenv import load_dotenv
 
 # from litellm import drop_params, token_counter
+from litellm import register_model
 from litellm.router import Router
 
 from . import anthropic_provider, context, local_embeddings
@@ -39,13 +41,28 @@ CACHING_PROVIDERS = {"anthropic", "aws"}
 
 prompt_dir = Path(__file__).parent.absolute() / "shop_prompts"
 
+# Keep cost tracking available with the project's pinned LiteLLM release.
+register_model({
+    model: {
+        "litellm_provider": "openai",
+        "mode": "chat",
+        "input_cost_per_token": input_price / 1_000_000,
+        "output_cost_per_token": output_price / 1_000_000,
+        "cache_read_input_token_cost": cached_price / 1_000_000,
+    }
+    for model, input_price, output_price, cached_price in (
+        ("gpt-6.1-terra", 1.0, 5.0, 0.05),
+        ("gpt-6.2-sol", 2.0, 10.0, 0.10),
+    )
+})
+
 chat_router = Router(
     model_list=[
         {
             "model_name": "openai",
             "litellm_params": {
-                "model": "openai/gpt-5-mini",
-                "reasoning_effort": "minimal",
+                "model": "openai/gpt-6.1-terra",
+                "extra_body": {"reasoning_effort": "low"},
             },
         },
         {
@@ -66,8 +83,8 @@ chat_router = Router(
         {
             "model_name": "openai_thinking",
             "litellm_params": {
-                "model": "openai/gpt-5-mini",
-                "reasoning_effort": "high",
+                "model": "openai/gpt-6.1-terra",
+                "extra_body": {"reasoning_effort": "high"},
             },
         },
         {
@@ -97,7 +114,7 @@ slow_chat_router = Router(
     model_list=[
         {
             "model_name": "openai",
-            "litellm_params": {"model": "openai/gpt-5", "reasoning_effort": "minimal"},
+            "litellm_params": {"model": "openai/gpt-6.2-sol", "extra_body": {"reasoning_effort": "low"}},
         },
         {
             "model_name": "aws",
@@ -116,7 +133,7 @@ slow_chat_router = Router(
         },
         {
             "model_name": "openai_thinking",
-            "litellm_params": {"model": "openai/gpt-5", "reasoning_effort": "high"},
+            "litellm_params": {"model": "openai/gpt-6.2-sol", "extra_body": {"reasoning_effort": "high"}},
         },
         {
             "model_name": "aws_thinking",
@@ -319,8 +336,14 @@ async def async_chat(
             router_model = provider + "_thinking"
         else:
             router_model = provider
-        if json_mode and provider == "openai":
-            call_kwargs["response_format"] = {"type": "json_object"}
+        if provider == "openai":
+            call_kwargs.setdefault("max_completion_tokens", max_tokens)
+            max_tokens = None
+            # LiteLLM may have cached a client before the web app saved a new key.
+            if key := os.getenv("OPENAI_API_KEY"):
+                call_kwargs.setdefault("api_key", key)
+            if json_mode:
+                call_kwargs["response_format"] = {"type": "json_object"}
         response = await router.acompletion(
             model=router_model,
             messages=with_prompt_cache(messages),
@@ -337,8 +360,6 @@ async def async_chat(
             print("finish_reason:", finish_reason)
             print("content:", content)
             print("response:", response)
-    # tokens_used = token_counter(model="openai/gpt-5-mini", text=content)
-    # print("Output tokens:", tokens_used)
 
     if context.api_call_manager.get() and log:
         context.api_call_manager.get().response.append(content)
@@ -397,8 +418,11 @@ def chat(
             if isinstance(enable_thinking, int)
             else 1024,
         }
-    if json_mode and provider == "openai":
-        call_kwargs["response_format"] = {"type": "json_object"}
+    if provider == "openai":
+        if key := os.getenv("OPENAI_API_KEY"):
+            call_kwargs.setdefault("api_key", key)
+        if json_mode:
+            call_kwargs["response_format"] = {"type": "json_object"}
 
     try:
         response = router.completion(

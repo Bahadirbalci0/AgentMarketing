@@ -1,6 +1,9 @@
 import time
+from types import SimpleNamespace
 
 import pytest
+
+from dotenv import dotenv_values
 
 from simulated_web_agent.webapp import server
 
@@ -11,6 +14,10 @@ H = {"X-AgentMarketing": "1"}
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(server, "RUNS", tmp_path / "runs")
     monkeypatch.setattr(server, "ENV_FILE", tmp_path / ".env")
+    monkeypatch.delenv(server.PROVIDER_ENV, raising=False)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setattr(server.gpt, "provider", "anthropic")
     server.jobs.clear()
     return server.app.test_client()
 
@@ -30,9 +37,9 @@ def test_saving_key_writes_env_and_masks_it(client, tmp_path, monkeypatch):
     assert client.get("/api/settings").json["has_key"] is False
     r = client.post("/api/settings", json={"api_key": "sk-ant-test-1234"}, headers=H)
     assert r.status_code == 200
-    assert "ANTHROPIC_API_KEY=sk-ant-test-1234" in (tmp_path / ".env").read_text()
+    assert dotenv_values(tmp_path / ".env")["ANTHROPIC_API_KEY"] == "sk-ant-test-1234"
     s = client.get("/api/settings").json
-    assert s == {"has_key": True, "key_hint": "…1234"}
+    assert s == {"provider": "anthropic", "has_key": True, "key_hint": "…1234"}
     assert client.post("/api/settings", json={"api_key": "has space"}, headers=H).status_code == 400
 
 
@@ -43,10 +50,36 @@ def test_estimate_and_validation(client):
     assert r.status_code == 400
 
 
-def test_job_runs_and_report_is_listed(client, monkeypatch, tmp_path):
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
+@pytest.mark.parametrize("provider", ["anthropic", "openai"])
+def test_job_runs_and_report_is_listed(client, monkeypatch, tmp_path, provider):
+    if provider == "openai":
+        monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
+        selected = client.post("/api/settings", json={"provider": provider}, headers=H)
+        assert selected.status_code == 200
+        job = client.post("/api/jobs", json={"kind": "campaign", "params": CAMPAIGN}, headers=H)
+        assert job.json["error"] == "no_key"
+
+    saved = client.post("/api/settings", json={"provider": provider, "api_key": "test-1234"}, headers=H)
+    assert saved.status_code == 200
+    env = dotenv_values(tmp_path / ".env")
+    assert env[server.PROVIDER_ENV] == provider
+    assert env[server.API_KEYS[provider]] == "test-1234"
+    assert client.get("/api/settings").json == {
+        "provider": provider, "has_key": True, "key_hint": "…1234",
+    }
+
+    async def fake_completion(*, model, api_key, **kwargs):
+        assert model == "openai"
+        assert api_key == "test-1234"
+        return SimpleNamespace(choices=[SimpleNamespace(message={"content": "ok"}, finish_reason="stop")])
+
+    if provider == "openai":
+        monkeypatch.setattr(server.gpt.chat_router, "acompletion", fake_completion)
 
     async def fake_run_study(study, out_dir, on_progress):
+        assert server.gpt.provider == provider
+        if provider == "openai":
+            assert await server.gpt.async_chat([{"role": "user", "content": "test"}]) == "ok"
         out_dir.mkdir(parents=True)
         (out_dir / "report.html").write_text("<html>ok</html>")
         on_progress({"phase": "done", "done": 1, "total": 1})

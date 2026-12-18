@@ -193,7 +193,7 @@ async def _run_for_persona_and_intent(
         err = traceback.format_exc()
         print(err)
         try:
-            (policy.run_path / "error.txt").write_text(err)  # type: ignore[attr-defined]
+            (trace_dir / "error.txt").write_text(err, encoding="utf-8")
         except Exception:
             pass
     finally:
@@ -229,12 +229,14 @@ async def experiment_async(
     config_path: str = ".",
     concurrency: int = 4,
     on_progress: Optional[Callable[[int, int], None]] = None,
-) -> None:
+    apply_llm_config: bool = True,
+):
     cfg = _load_cfg(config_name=config_name)
     if concurrency:
         cfg.environment.browser.user_data_dir = None
-    gpt.apply_config(cfg)
-    print("llm provider: " + cfg.llm_provider)
+    if apply_llm_config:
+        gpt.apply_config(cfg)
+    print("llm provider: " + gpt.provider)
 
     sem = asyncio.Semaphore(concurrency)
 

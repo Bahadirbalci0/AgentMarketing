@@ -15,14 +15,14 @@ AgentMarketing, kendi bilgisayarında çalışan ücretsiz ve açık kaynak bir 
 
 | | Barındırılan sentetik araştırma araçları | AgentMarketing |
 |---|---|---|
-| Fiyat | Aylık ya da yıllık paketler, yaklaşık 10 $/ay ile 12.500 $/yıl arası | Ücretsiz; sadece Claude API kullanımını ödersin |
-| Veri nerede | Sağlayıcının sunucularında | Senin bilgisayarında; sadece prompt'lar Claude API'ye gider |
+| Fiyat | Aylık ya da yıllık paketler, yaklaşık 10 $/ay ile 12.500 $/yıl arası | Ücretsiz; API kullanımını ödersin |
+| Veri nerede | Sağlayıcının sunucularında | Senin bilgisayarında; prompt’lar seçili API sağlayıcısına gider |
 | Dil | Çoğunlukla İngilizce | Türkçe ve İngilizce |
 | Kaynak kodu | Kapalı | Açık (MIT) |
 
 ## Başlarken
 
-[uv](https://docs.astral.sh/uv/getting-started/installation/) ve bir Claude API anahtarı gerekiyor.
+[uv](https://docs.astral.sh/uv/getting-started/installation/) ve bir Anthropic veya OpenAI API anahtarı gerekiyor.
 
 ```bash
 git clone https://github.com/Bahadirbalci0/AgentMarketing.git
@@ -30,7 +30,7 @@ cd AgentMarketing
 uv run agentmarketing
 ```
 
-Uygulama tarayıcında `http://127.0.0.1:8765` adresinde açılır. **Ayarlar**'a git, Claude API anahtarını yapıştır ve kaydet. Hepsi bu kadar: AWS ya da OpenAI hesabı gerekmez.
+Uygulama tarayıcında `http://127.0.0.1:8765` adresinde açılır. **Ayarlar**’a git, **Anthropic (Claude)** veya **OpenAI** sağlayıcısını seç, ilgili API anahtarını yapıştır ve kaydet.
 
 **Claude API anahtarı almak için:** [platform.claude.com](https://platform.claude.com) adresinde hesap aç, küçük bir kredi yükle ve *API Keys* bölümünden bir anahtar oluştur. Claude Pro ya da Max aboneliği API erişimi içermez; API ayrı ve kullanıma göre ücretlendirilir.
 

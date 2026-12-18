@@ -13,8 +13,8 @@ h1{font-size:24px;margin:0 0 6px}h2{font-size:16px;margin:24px 0 10px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px;margin-bottom:16px}
 .hidden{display:none!important}
 label{display:block;margin:0 0 14px}label>span{display:block;font-weight:600;font-size:13px;margin-bottom:4px}
-input,textarea{width:100%;font:inherit;padding:9px 11px;border:1px solid #cfd4da;border-radius:8px;background:#fff}
-input:focus,textarea:focus{outline:2px solid #b9d3ca;border-color:var(--accent)}
+input,textarea,select{width:100%;font:inherit;padding:9px 11px;border:1px solid #cfd4da;border-radius:8px;background:#fff}
+input:focus,textarea:focus,select:focus{outline:2px solid #b9d3ca;border-color:var(--accent)}
 .grid{display:grid;grid-template-columns:2fr 1fr;gap:14px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 @media(max-width:640px){.grid,.grid3{grid-template-columns:1fr}.top{flex-wrap:wrap}}
 .module{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
@@ -25,7 +25,6 @@ input:focus,textarea:focus{outline:2px solid #b9d3ca;border-color:var(--accent)}
 button.primary{background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:10px 22px;font:inherit;font-weight:600;cursor:pointer}
 button.primary:disabled{opacity:.5;cursor:default}
 .banner{background:var(--warn);border:1px solid var(--warn-line);border-radius:10px;padding:12px 16px;margin-bottom:16px}
-.inline{display:flex;gap:10px}.inline input{flex:1}
 .steps li{margin:4px 0}
 .progress{height:10px;background:#eef0f2;border-radius:5px;overflow:hidden;margin:10px 0}
 #job-bar{height:100%;width:0;background:var(--accent);transition:width .4s}

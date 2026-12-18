@@ -71,8 +71,8 @@
     <p class="lead" data-i18n="site_lead"></p>
     <form id="site-form">
       <label><span data-i18n="f_url"></span><input name="url" type="url" required placeholder="https://"></label>
-      <label><span data-i18n="f_task"></span><input name="task" required data-ph="ph_task"></label>
       <label><span data-i18n="f_audience"></span><textarea name="audience" rows="2" required data-ph="ph_audience"></textarea></label>
+      <label><span data-i18n="f_task"></span><textarea name="task" rows="3" required data-ph="ph_task"></textarea></label>
       <div class="grid3">
         <label><span data-i18n="f_personas"></span><input name="personas" type="number" min="1" max="10" value="3"></label>
         <label><span data-i18n="f_steps"></span><input name="max_steps" type="number" min="3" max="40" value="15"></label>
@@ -101,8 +101,16 @@
       <li data-i18n="key_step2"></li>
       <li data-i18n="key_step3"></li>
     </ol>
-    <form id="settings-form" class="inline">
-      <input name="api_key" type="password" autocomplete="off" placeholder="sk-ant-...">
+    <form id="settings-form">
+      <label><span data-i18n="provider"></span>
+        <select name="provider">
+          <option value="anthropic">Anthropic (Claude)</option>
+          <option value="openai">OpenAI</option>
+        </select>
+      </label>
+      <label><span data-i18n="api_key"></span>
+        <input name="api_key" type="password" autocomplete="off">
+      </label>
       <button type="submit" class="primary" data-i18n="save"></button>
     </form>
     <p id="key-status" class="muted"></p>
