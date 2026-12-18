@@ -1,0 +1,257 @@
+"use strict";
+
+const I18N = {
+  tr: {
+    tagline: "yapay zekâ müşteri paneliyle fikrini test et",
+    tab_campaign: "Kampanya / Fikir", tab_site: "Site testi", tab_reports: "Raporlar", tab_settings: "Ayarlar",
+    nokey: "Başlamak için Claude API anahtarını ekle.", nokey_link: "Ayarlar",
+    campaign_title: "Kampanya ve fikir testi",
+    campaign_lead: "Ürününü ya da kampanyanı ve hedef kitleni anlat. Yapay zekâ personalarından oluşan bir panel fiyat, zamanlama, mesaj ve kanallar hakkında görüş bildirir; sonunda bir rapor alırsın.",
+    f_product: "Ürün / kampanya adı", ph_product: "Örn. Aylık kahve aboneliği",
+    f_category: "Kategori", ph_category: "Örn. yiyecek-içecek",
+    f_description: "Ne sunuyorsun?", ph_description: "Ürünü veya kampanyayı birkaç cümleyle anlat: ne, kime, neden farklı.",
+    f_audience: "Hedef kitle", ph_audience: "Örn. İstanbul'da yaşayan, 25-40 yaş arası, evden çalışan beyaz yakalılar",
+    f_country: "Ülke", f_currency: "Para birimi", f_personas: "Persona sayısı",
+    questions: "Neleri soralım?",
+    m_price: "Fiyat", m_price_hint: "kabul edilebilir fiyat aralığı ve aday fiyatlarda satın alma niyeti",
+    f_prices: "Aday fiyatlar (isteğe bağlı, virgülle)", ph_prices: "149, 199, 249",
+    m_timing: "Zamanlama", m_timing_hint: "hangi ay çıkmak veya kampanya yapmak mantıklı",
+    m_concepts: "Mesaj / konsept karşılaştırması", m_concepts_hint: "slogan, teklif veya konseptlerden hangisi daha çekici",
+    f_concepts: "Her satıra bir seçenek (2-5)", ph_concepts: "Her sabah taze kahve\nKahvecide ödediğinin yarısına\nYerel kavurmacıları destekle",
+    m_channels: "Kanallar", m_channels_hint: "insanlar bunu nerede görür, nereden alır",
+    m_custom: "Kendi soruların", f_custom: "Her satıra bir soru (en fazla 5)", ph_custom: "Bunu hediye olarak alır mısın?",
+    f_budget: "Harcama limiti ($)", run: "Testi başlat",
+    est: (e) => `Tahmini maliyet: ~$${e.expected} (aralık $${e.low}–$${e.high})`,
+    site_title: "Site / sayfa testi",
+    site_lead: "Personalar sayfanı gerçek bir tarayıcıda gezer ve verdiğin görevi yapmaya çalışır. Nerede takıldıklarını ve ne düşündüklerini raporlar.",
+    f_url: "Sayfa adresi", f_task: "Görev", ph_task: "Örn. Bültene kayıt ol, en ucuz paketi sepete ekle",
+    f_steps: "Persona başına en fazla adım",
+    permission: "Bu sayfa benim ya da test etmek için iznim var.",
+    reports_title: "Raporlar", no_reports: "Henüz rapor yok.",
+    settings_title: "Ayarlar",
+    key_help: "AgentMarketing, Claude modellerini senin API anahtarınla çalıştırır. Yalnızca kullandığın kadar ödersin; 40 kişilik bir kampanya testi genellikle birkaç sentten azdır.",
+    key_step1: "platform.claude.com adresinde hesap aç ve küçük bir kredi yükle.",
+    key_step2: "API Keys bölümünden yeni bir anahtar oluştur.",
+    key_step3: "Anahtarı aşağıya yapıştır ve kaydet.",
+    save: "Kaydet", key_saved: "Anahtar kaydedildi", key_set: (h) => `Kayıtlı anahtar: ${h}`, key_none: "Kayıtlı anahtar yok.",
+    key_privacy: "Anahtar yalnızca bu bilgisayarda, uygulamayı başlattığın klasördeki .env dosyasında saklanır ve sadece Claude API'ye gönderilir.",
+    running: "Çalışıyor…", done: "Tamamlandı", failed: "Hata",
+    phases: { personas: "Personalar oluşturuluyor", interviews: "Personalarla görüşülüyor", sessions: "Personalar siteyi geziyor", debrief: "Personalardan geri bildirim alınıyor", summary: "Özet yazılıyor", done: "Rapor hazır" },
+    open_report: "Raporu yeni sekmede aç", cost: (c) => `Maliyet: $${c.toFixed(4)}`,
+    partial: "Harcama limitine ulaşıldı, rapor toplanan cevaplardan üretildi.",
+    busy: "Şu anda başka bir test çalışıyor.", no_key_err: "Önce Ayarlar'dan API anahtarını ekle.",
+    kind_campaign: "kampanya", kind_site: "site",
+  },
+  en: {
+    tagline: "test your idea with an AI customer panel",
+    tab_campaign: "Campaign / Idea", tab_site: "Site test", tab_reports: "Reports", tab_settings: "Settings",
+    nokey: "Add your Claude API key to get started.", nokey_link: "Settings",
+    campaign_title: "Campaign and idea test",
+    campaign_lead: "Describe your product or campaign and your audience. A panel of AI personas gives its view on price, timing, messages and channels, and you get a report.",
+    f_product: "Product / campaign name", ph_product: "e.g. Monthly coffee subscription",
+    f_category: "Category", ph_category: "e.g. food and drink",
+    f_description: "What do you offer?", ph_description: "Describe it in a few sentences: what, for whom, why it is different.",
+    f_audience: "Target audience", ph_audience: "e.g. Remote office workers aged 25-40 living in London",
+    f_country: "Country", f_currency: "Currency", f_personas: "Number of personas",
+    questions: "What should we ask?",
+    m_price: "Price", m_price_hint: "acceptable price range and purchase intent at candidate prices",
+    f_prices: "Candidate prices (optional, comma separated)", ph_prices: "9, 12, 15",
+    m_timing: "Timing", m_timing_hint: "which month to launch or run the campaign",
+    m_concepts: "Message / concept comparison", m_concepts_hint: "which slogan, offer or concept appeals more",
+    f_concepts: "One option per line (2-5)", ph_concepts: "Fresh coffee every morning\nHalf what you pay at the café\nSupport local roasters",
+    m_channels: "Channels", m_channels_hint: "where people would notice and buy this",
+    m_custom: "Your own questions", f_custom: "One question per line (up to 5)", ph_custom: "Would you buy this as a gift?",
+    f_budget: "Spending limit ($)", run: "Start test",
+    est: (e) => `Estimated cost: ~$${e.expected} (range $${e.low}–$${e.high})`,
+    site_title: "Site / page test",
+    site_lead: "Personas use your page in a real browser and try to complete the task you give them. The report shows where they got stuck and what they thought.",
+    f_url: "Page address", f_task: "Task", ph_task: "e.g. Sign up for the newsletter, add the cheapest plan to the cart",
+    f_steps: "Max steps per persona",
+    permission: "This page is mine or I have permission to test it.",
+    reports_title: "Reports", no_reports: "No reports yet.",
+    settings_title: "Settings",
+    key_help: "AgentMarketing runs Claude models with your API key. You pay only for what you use; a 40-persona campaign test usually costs less than a few cents.",
+    key_step1: "Create an account at platform.claude.com and add a small amount of credit.",
+    key_step2: "Create a new key under API Keys.",
+    key_step3: "Paste the key below and save.",
+    save: "Save", key_saved: "Key saved", key_set: (h) => `Saved key: ${h}`, key_none: "No key saved.",
+    key_privacy: "The key is stored only on this computer, in the .env file of the folder you started the app from, and is sent only to the Claude API.",
+    running: "Running…", done: "Done", failed: "Error",
+    phases: { personas: "Creating personas", interviews: "Interviewing personas", sessions: "Personas are using the site", debrief: "Collecting feedback", summary: "Writing the summary", done: "Report ready" },
+    open_report: "Open report in a new tab", cost: (c) => `Cost: $${c.toFixed(4)}`,
+    partial: "The spending limit was reached; the report uses the answers collected so far.",
+    busy: "Another test is running.", no_key_err: "Add your API key in Settings first.",
+    kind_campaign: "campaign", kind_site: "site",
+  },
+};
+
+let lang = localStorage.getItem("am_lang") || (navigator.language || "tr").slice(0, 2);
+if (!I18N[lang]) lang = "en";
+const t = (k) => I18N[lang][k];
+const $ = (s, root = document) => root.querySelector(s);
+const $$ = (s, root = document) => [...root.querySelectorAll(s)];
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  $("#lang").value = lang;
+  $$("[data-i18n]").forEach((el) => { const v = t(el.dataset.i18n); if (typeof v === "string") el.textContent = v; });
+  $$("[data-ph]").forEach((el) => { el.placeholder = t(el.dataset.ph); });
+  updateEstimates();
+  loadSettings();
+}
+
+function api(path, body) {
+  const opts = body === undefined ? {} : {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-AgentMarketing": "1" },
+    body: JSON.stringify(body),
+  };
+  return fetch(path, opts).then(async (r) => {
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(data.error || r.statusText), { status: r.status, data });
+    return data;
+  });
+}
+
+function showTab(name) {
+  $$(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+  ["campaign", "site", "reports", "settings"].forEach((n) => $(`#tab-${n}`).classList.toggle("hidden", n !== name));
+  if (name === "reports") loadReports();
+}
+
+const lines = (s) => s.split("\n").map((x) => x.trim()).filter(Boolean);
+
+function campaignParams() {
+  const f = $("#campaign-form");
+  const v = (n) => f.elements[n].value;
+  const c = (n) => f.elements[n].checked;
+  return {
+    product_name: v("product_name"), category: v("category"), product_description: v("product_description"),
+    audience: v("audience"), country: v("country"), currency: v("currency"),
+    personas: Number(v("personas")), language: lang,
+    ask_price: c("ask_price"),
+    candidate_prices: v("candidate_prices").split(/[,;\s]+/).map(Number).filter((x) => x > 0),
+    ask_timing: c("ask_timing"), ask_concepts: c("ask_concepts"), concepts: lines(v("concepts")),
+    ask_channels: c("ask_channels"), custom_questions: lines(v("custom_questions")),
+  };
+}
+
+function siteParams() {
+  const f = $("#site-form");
+  const v = (n) => f.elements[n].value;
+  return { url: v("url"), task: v("task"), audience: v("audience"), personas: Number(v("personas")), max_steps: Number(v("max_steps")), language: lang };
+}
+
+let estTimer;
+function updateEstimates() {
+  clearTimeout(estTimer);
+  estTimer = setTimeout(() => {
+    const p = campaignParams();
+    const est = (kind, params, el) => api("/api/estimate", { kind, params }).then((e) => { el.textContent = t("est")(e); }).catch(() => { el.textContent = ""; });
+    est("campaign", { ...p, product_name: p.product_name || "x", product_description: p.product_description || "x", audience: p.audience || "x", ask_concepts: false }, $("#campaign-estimate"));
+    const s = siteParams();
+    est("site", { ...s, url: s.url || "https://example.com", task: s.task || "x", audience: s.audience || "x" }, $("#site-estimate"));
+  }, 300);
+}
+
+async function loadSettings() {
+  const s = await api("/api/settings");
+  $("#key-status").textContent = s.has_key ? t("key_set")(s.key_hint) : t("key_none");
+  $("#nokey").classList.toggle("hidden", s.has_key);
+}
+
+async function loadReports() {
+  const items = await api("/api/reports");
+  const box = $("#reports-list");
+  box.textContent = "";
+  if (!items.length) { box.textContent = t("no_reports"); return; }
+  for (const it of items) {
+    const row = document.createElement("div");
+    row.className = "report-row";
+    const a = document.createElement("a");
+    a.href = it.url; a.target = "_blank"; a.textContent = it.title;
+    const kind = document.createElement("span");
+    kind.className = "kind"; kind.textContent = t("kind_" + it.kind);
+    const left = document.createElement("div"); left.append(a, kind);
+    const right = document.createElement("div");
+    right.className = "muted";
+    right.textContent = it.date + (it.cost != null ? ` · $${Number(it.cost).toFixed(4)}` : "");
+    row.append(left, right);
+    box.append(row);
+  }
+}
+
+async function startJob(kind, params, budget, button) {
+  button.disabled = true;
+  const job = $("#job");
+  try {
+    const { id } = await api("/api/jobs", { kind, params, budget_usd: budget });
+    job.classList.remove("hidden");
+    $("#job-title").textContent = t("running");
+    $("#job-result").textContent = "";
+    job.scrollIntoView({ behavior: "smooth" });
+    poll(id, button);
+  } catch (e) {
+    button.disabled = false;
+    alertBox(e.message === "busy" ? t("busy") : e.message === "no_key" ? t("no_key_err") : e.message);
+  }
+}
+
+function alertBox(msg) {
+  const job = $("#job");
+  job.classList.remove("hidden");
+  $("#job-title").textContent = t("failed");
+  $("#job-phase").textContent = "";
+  $("#job-bar").style.width = "0";
+  $("#job-result").innerHTML = "";
+  const p = document.createElement("p"); p.className = "error"; p.textContent = msg;
+  $("#job-result").append(p);
+}
+
+async function poll(id, button) {
+  const j = await api(`/api/jobs/${id}`);
+  const p = j.progress || {};
+  const frac = p.total ? p.done / p.total : 0;
+  const order = ["personas", "interviews", "sessions", "debrief", "summary", "done"];
+  const idx = Math.max(0, order.indexOf(p.phase));
+  $("#job-bar").style.width = `${Math.round(((idx + frac) / order.length) * 100)}%`;
+  $("#job-phase").textContent = p.phase ? `${t("phases")[p.phase] || p.phase}${p.total > 1 ? ` (${p.done}/${p.total})` : ""}` : "";
+  if (j.status === "running") { setTimeout(() => poll(id, button), 1500); return; }
+  button.disabled = false;
+  if (j.status === "error") { alertBox(j.error); return; }
+  $("#job-title").textContent = t("done");
+  $("#job-bar").style.width = "100%";
+  const res = $("#job-result");
+  res.innerHTML = "";
+  if (j.partial) { const w = document.createElement("p"); w.className = "error"; w.textContent = t("partial"); res.append(w); }
+  const info = document.createElement("p");
+  const a = document.createElement("a"); a.href = j.report; a.target = "_blank"; a.textContent = t("open_report");
+  info.append(a, document.createTextNode(` · ${t("cost")(j.cost || 0)}`));
+  const frame = document.createElement("iframe"); frame.className = "report"; frame.src = j.report;
+  res.append(info, frame);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  $$(".tab").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
+  $$("[data-goto]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); showTab(a.dataset.goto); }));
+  $("#lang").addEventListener("change", (e) => { lang = e.target.value; localStorage.setItem("am_lang", lang); applyLang(); });
+  $("#campaign-form").addEventListener("input", updateEstimates);
+  $("#site-form").addEventListener("input", updateEstimates);
+  $("#campaign-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = e.target;
+    startJob("campaign", campaignParams(), Number(f.elements.budget_usd.value), $("button[type=submit]", f));
+  });
+  $("#site-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = e.target;
+    startJob("site", siteParams(), Number(f.elements.budget_usd.value), $("button[type=submit]", f));
+  });
+  $("#settings-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const input = e.target.elements.api_key;
+    try { await api("/api/settings", { api_key: input.value }); input.value = ""; await loadSettings(); $("#key-status").textContent = t("key_saved"); setTimeout(loadSettings, 1500); }
+    catch (err) { $("#key-status").textContent = err.message; }
+  });
+  applyLang();
+});

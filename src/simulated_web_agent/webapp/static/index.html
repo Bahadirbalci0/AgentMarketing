@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgentMarketing</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">AgentMarketing <span class="tag" data-i18n="tagline"></span></div>
+  <nav>
+    <button class="tab active" data-tab="campaign" data-i18n="tab_campaign"></button>
+    <button class="tab" data-tab="site" data-i18n="tab_site"></button>
+    <button class="tab" data-tab="reports" data-i18n="tab_reports"></button>
+    <button class="tab" data-tab="settings" data-i18n="tab_settings"></button>
+  </nav>
+  <select id="lang" aria-label="Language"><option value="tr">TR</option><option value="en">EN</option></select>
+</header>
+
+<main>
+  <div id="nokey" class="banner hidden"><span data-i18n="nokey"></span> <a href="#" data-goto="settings" data-i18n="nokey_link"></a></div>
+
+  <!-- Campaign / idea test -->
+  <section id="tab-campaign" class="panel">
+    <h1 data-i18n="campaign_title"></h1>
+    <p class="lead" data-i18n="campaign_lead"></p>
+    <form id="campaign-form">
+      <div class="grid">
+        <label><span data-i18n="f_product"></span><input name="product_name" required data-ph="ph_product"></label>
+        <label><span data-i18n="f_category"></span><input name="category" data-ph="ph_category"></label>
+      </div>
+      <label><span data-i18n="f_description"></span><textarea name="product_description" rows="3" required data-ph="ph_description"></textarea></label>
+      <label><span data-i18n="f_audience"></span><textarea name="audience" rows="2" required data-ph="ph_audience"></textarea></label>
+      <div class="grid3">
+        <label><span data-i18n="f_country"></span><input name="country" value="Türkiye"></label>
+        <label><span data-i18n="f_currency"></span><input name="currency" value="TRY"></label>
+        <label><span data-i18n="f_personas"></span><input name="personas" type="number" min="5" max="500" value="40"></label>
+      </div>
+
+      <h2 data-i18n="questions"></h2>
+      <div class="module">
+        <label class="check"><input type="checkbox" name="ask_price" checked> <b data-i18n="m_price"></b> <span class="muted" data-i18n="m_price_hint"></span></label>
+        <label class="sub"><span data-i18n="f_prices"></span><input name="candidate_prices" data-ph="ph_prices"></label>
+      </div>
+      <div class="module">
+        <label class="check"><input type="checkbox" name="ask_timing" checked> <b data-i18n="m_timing"></b> <span class="muted" data-i18n="m_timing_hint"></span></label>
+      </div>
+      <div class="module">
+        <label class="check"><input type="checkbox" name="ask_concepts"> <b data-i18n="m_concepts"></b> <span class="muted" data-i18n="m_concepts_hint"></span></label>
+        <label class="sub"><span data-i18n="f_concepts"></span><textarea name="concepts" rows="3" data-ph="ph_concepts"></textarea></label>
+      </div>
+      <div class="module">
+        <label class="check"><input type="checkbox" name="ask_channels" checked> <b data-i18n="m_channels"></b> <span class="muted" data-i18n="m_channels_hint"></span></label>
+      </div>
+      <div class="module">
+        <b data-i18n="m_custom"></b>
+        <label class="sub"><span data-i18n="f_custom"></span><textarea name="custom_questions" rows="2" data-ph="ph_custom"></textarea></label>
+      </div>
+      <div class="runbar">
+        <label class="budget"><span data-i18n="f_budget"></span><input name="budget_usd" type="number" min="0.1" step="0.1" value="2"></label>
+        <div class="estimate" id="campaign-estimate"></div>
+        <button type="submit" class="primary" data-i18n="run"></button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Site test -->
+  <section id="tab-site" class="panel hidden">
+    <h1 data-i18n="site_title"></h1>
+    <p class="lead" data-i18n="site_lead"></p>
+    <form id="site-form">
+      <label><span data-i18n="f_url"></span><input name="url" type="url" required placeholder="https://"></label>
+      <label><span data-i18n="f_task"></span><input name="task" required data-ph="ph_task"></label>
+      <label><span data-i18n="f_audience"></span><textarea name="audience" rows="2" required data-ph="ph_audience"></textarea></label>
+      <div class="grid3">
+        <label><span data-i18n="f_personas"></span><input name="personas" type="number" min="1" max="10" value="3"></label>
+        <label><span data-i18n="f_steps"></span><input name="max_steps" type="number" min="3" max="40" value="15"></label>
+        <label class="budget"><span data-i18n="f_budget"></span><input name="budget_usd" type="number" min="0.1" step="0.1" value="3"></label>
+      </div>
+      <label class="check"><input type="checkbox" name="permission" required> <span data-i18n="permission"></span></label>
+      <div class="runbar">
+        <div class="estimate" id="site-estimate"></div>
+        <button type="submit" class="primary" data-i18n="run"></button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Reports -->
+  <section id="tab-reports" class="panel hidden">
+    <h1 data-i18n="reports_title"></h1>
+    <div id="reports-list"></div>
+  </section>
+
+  <!-- Settings -->
+  <section id="tab-settings" class="panel hidden">
+    <h1 data-i18n="settings_title"></h1>
+    <p data-i18n="key_help"></p>
+    <ol class="steps">
+      <li data-i18n="key_step1"></li>
+      <li data-i18n="key_step2"></li>
+      <li data-i18n="key_step3"></li>
+    </ol>
+    <form id="settings-form" class="inline">
+      <input name="api_key" type="password" autocomplete="off" placeholder="sk-ant-...">
+      <button type="submit" class="primary" data-i18n="save"></button>
+    </form>
+    <p id="key-status" class="muted"></p>
+    <p class="muted" data-i18n="key_privacy"></p>
+  </section>
+
+  <!-- Job progress -->
+  <section id="job" class="panel hidden">
+    <h2 id="job-title"></h2>
+    <div class="progress"><div id="job-bar"></div></div>
+    <p id="job-phase" class="muted"></p>
+    <div id="job-result"></div>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

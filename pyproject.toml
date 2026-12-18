@@ -53,6 +53,9 @@ name = "simulated-web-agent"
 readme = "README.md"
 requires-python = ">=3.10"
 
+[project.scripts]
+agentmarketing = "simulated_web_agent.webapp.server:main"
+
 [project.urls]
 Documentation = "https://github.com/Bahadirbalci0/AgentMarketing#readme"
 Issues = "https://github.com/Bahadirbalci0/AgentMarketing/issues"
