@@ -78,3 +78,27 @@ def test_job_needs_key_and_valid_budget(client, monkeypatch):
 
 def test_report_path_cannot_escape_runs(client):
     assert client.get("/reports/..%2F..%2Fetc/report.html").status_code == 404
+
+
+@pytest.mark.parametrize("host", ["evil.example", "evil.example:8765", "127.0.0.1.evil.example", "192.168.1.5:8765"])
+def test_requests_for_other_host_names_are_refused(client, host):
+    # DNS rebinding: the browser sends the attacker's name in Host
+    assert client.get("/api/settings", headers={"Host": host}).status_code == 403
+    r = client.post("/api/settings", json={"api_key": "sk-ant-evil"}, headers={**H, "Host": host})
+    assert r.status_code == 403
+
+
+@pytest.mark.parametrize("host", ["127.0.0.1:8765", "localhost:8765", "localhost", "LOCALHOST:1"])
+def test_local_host_names_are_served(client, host):
+    assert client.get("/api/settings", headers={"Host": host}).status_code == 200
+
+
+def test_finished_jobs_are_pruned(client, monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+    monkeypatch.setattr(server.threading, "Thread", lambda **kw: type("T", (), {"start": lambda self: None})())
+    for i in range(server.MAX_FINISHED_JOBS + 5):
+        server.jobs[f"old{i}"] = {"id": f"old{i}", "status": "done"}
+    r = client.post("/api/jobs", json={"kind": "campaign", "params": CAMPAIGN, "budget_usd": 1}, headers=H)
+    assert r.status_code == 200
+    assert len(server.jobs) == server.MAX_FINISHED_JOBS
+    assert "old0" not in server.jobs and f"old{server.MAX_FINISHED_JOBS + 4}" in server.jobs

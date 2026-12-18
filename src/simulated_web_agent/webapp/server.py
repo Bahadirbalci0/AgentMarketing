@@ -35,13 +35,27 @@ ROOT = Path.cwd()
 RUNS = ROOT / "runs"
 ENV_FILE = ROOT / ".env"
 CSRF_HEADER = "X-AgentMarketing"  # cross-site pages cannot send custom headers
+# DNS rebinding: a hostile site can point its own name at 127.0.0.1, and the
+# browser then treats it as same-origin. Its requests still carry that name
+# in the Host header, so only requests addressed to this computer are served.
+ALLOWED_HOSTS = {"127.0.0.1", "localhost"}
+MAX_FINISHED_JOBS = 20
 
 app = Flask(__name__, static_folder=None)
 jobs: dict[str, dict[str, Any]] = {}
 job_lock = threading.Lock()
 
 
+def _host_name(host: str) -> str:
+    host = host.strip().lower()
+    if host.startswith("["):  # [::1]:8765
+        return host[1 : host.find("]")] if "]" in host else host
+    return host.rsplit(":", 1)[0] if host.count(":") == 1 else host
+
+
 def _guard() -> None:
+    if _host_name(request.host) not in ALLOWED_HOSTS:
+        abort(403)
     if request.method == "POST" and request.headers.get(CSRF_HEADER) != "1":
         abort(403)
 
@@ -168,6 +182,9 @@ def start_job():
     with job_lock:
         if any(j["status"] == "running" for j in jobs.values()):
             return jsonify({"error": "busy"}), 409
+        finished = [k for k, j in jobs.items() if j["status"] != "running"]
+        for k in finished[: max(0, len(finished) - MAX_FINISHED_JOBS + 1)]:
+            del jobs[k]  # dicts keep insertion order: oldest first
         job_id = uuid.uuid4().hex
         jobs[job_id] = {"id": job_id, "kind": data.get("kind"), "status": "running", "progress": {}}
     threading.Thread(target=_run_job, args=(job_id, obj, budget), daemon=True).start()
