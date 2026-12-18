@@ -73,9 +73,18 @@ T = {
         "all_turkey": "tüm Türkiye",
         "from_audience": "hedef kitle metninden",
         "data": "Veri",
+        "drawn": (
+            "Eğitim (düşük/orta/yüksek), yerleşim türü (kent/kasaba/kır) ve çalışma durumu da "
+            "resmi tablolardan kodla çekildi; model bunlara uyan personayı yazdı"
+        ),
         "panel_caveat": (
-            "Yaş, cinsiyet ve il Türkiye nüfusundaki paylara göre dağıtıldı; bu müşterilerinizin dağılımı değil, "
-            "bir varsayımdır. Yaş ve il birbirinden bağımsız çekildi."
+            "Yaş ve cinsiyet dahil hepsi ülke nüfusundaki paylara göre dağıtıldı; bu müşterilerinizin dağılımı "
+            "değil, bir varsayımdır. Eğitim, yerleşim türü ve çalışma durumu yaşa ve cinsiyete göre, birbirinden "
+            "bağımsız çekildi."
+        ),
+        "independent": (
+            "Yaş ve il birbirinden bağımsız çekildi; yerleşim türünde İstanbul'un tamamı kent sayıldı, "
+            "diğer illerin payı ülke geneli tutacak şekilde ayarlandı."
         ),
         "customer_type": "Müşteri tipi",
         "customer_names": {"individuals": "bireyler", "businesses": "işletmeler", "both": "bireyler ve işletmeler"},
@@ -162,9 +171,18 @@ T = {
         "all_turkey": "all of Turkey",
         "from_audience": "from the audience text",
         "data": "Data",
+        "drawn": (
+            "Education (low/medium/high), settlement type (city/town/rural) and employment status were "
+            "also drawn in code from official tables; the model wrote a persona to fit them"
+        ),
         "panel_caveat": (
-            "Age, gender and province follow national population shares in Turkey; that is an assumption, "
-            "not your customers' distribution. Age and province were drawn independently."
+            "All of these, age and gender included, follow national population shares; that is an assumption, "
+            "not your customers' distribution. Education, settlement type and employment status were drawn by "
+            "age and sex, independently of each other."
+        ),
+        "independent": (
+            "Age and province were drawn independently; for settlement type all of İstanbul counts as city "
+            "and the other provinces are adjusted to keep the national split."
         ),
         "customer_type": "Customer type",
         "customer_names": {"individuals": "individuals", "businesses": "businesses", "both": "individuals and businesses"},
@@ -317,7 +335,7 @@ def _vw_svg(vw: dict, t: dict, cur: str) -> str:
     return "".join(parts)
 
 
-def _panel_line(spec: dict, t: dict, lang: str) -> str:
+def _panel_line(spec: dict, t: dict, lang: str, country: str) -> str:
     """How the panel was built: customer type, then the consumer demographics
     and the business draw, each with its sources and caveat."""
     kind = spec.get("customer_type", "individuals")
@@ -326,7 +344,7 @@ def _panel_line(spec: dict, t: dict, lang: str) -> str:
         head += f" ({t['split'].format(**spec['split'])})"
     out = [f"{head}."]
     if "age_min" in spec:
-        line = _people_line(spec, t)
+        line = _people_line(spec, t, country)
         out.append(f"{t['individuals']}: {line}" if kind == "both" else line)
     if "business" in spec:
         out.append(f"{t['businesses']}: {_business_line(spec['business'], t, lang)}")
@@ -344,16 +362,18 @@ def _business_line(b: dict, t: dict, lang: str) -> str:
     return f"{sectors} · {where}. {t['data']}: {sources}. {t['business_caveat']}"
 
 
-def _people_line(spec: dict, t: dict) -> str:
+def _people_line(spec: dict, t: dict, country: str) -> str:
+    turkey = spec.get("country", "TR") == "TR"
     parts = {
         "age": f"{spec['age_min']}–{spec['age_max']} {t['ages']}",
         "gender": t["gender_names"][spec["gender"]],
-        "cities": ", ".join(spec["cities"]) or t["all_turkey"],
+        "cities": ", ".join(spec["cities"]) or (t["all_turkey"] if turkey else country),
     }
     for key in spec.get("from_audience", []):
         parts[key] += f" ({t['from_audience']})"
     sources = "; ".join(f"{s['label']} ({s['reference_date']})" for s in spec.get("sources", []))
-    return f"{' · '.join(parts.values())}. {t['data']}: {sources}. {t['panel_caveat']}"
+    caveat = t["panel_caveat"] + (" " + t["independent"] if turkey else "")
+    return f"{' · '.join(parts.values())}. {t['drawn']}. {t['data']}: {sources}. {caveat}"
 
 
 def render_report(
@@ -380,7 +400,7 @@ def render_report(
     h.append(f"<div class='muted'>{escape(t['title'])} · {escape(t['panel'])}: {stats['n']} {t['personas']} · {escape(study.country)}</div>")
     h.append(f"<p class='note'>{escape(t['disclaimer'])}</p>")
     if panel_spec:
-        h.append(_panel_line(panel_spec, t, lang))
+        h.append(_panel_line(panel_spec, t, lang, study.country))
     if partial:
         h.append(f"<p class='note warn'>{escape(t['partial'])}</p>")
     if not stats["n"]:

@@ -23,7 +23,7 @@ from typing import Awaitable, Callable, Optional
 
 from ..agent import gpt
 from ..agent.usage import BudgetExceeded
-from . import business, demographics
+from . import business, demographics, grounding
 from .study import Study
 
 log = logging.getLogger(__name__)
@@ -57,6 +57,7 @@ Rules:
 - Be realistic about money: incomes and budgets typical for the country, in the given currency.
 - Adopter segments: innovator = seeks new things, accepts risk; early_adopter = opinion leader, tries early if useful; early_majority = deliberate, waits for proof; late_majority = skeptical, price-sensitive, buys when it is the norm; laggard = resists change, buys only when necessary.
 - When a slot gives an exact age, gender or city, the persona must have exactly that age, gender and city.
+- When a slot gives education, urbanisation or employment, the persona must match them, and education and settlement type must shape its occupation, income, household, habits and media. education: low = at most lower secondary school, medium = upper secondary or vocational school, high = university or other tertiary. urbanisation: city = a densely populated city, town = a town or suburb, rural = a village or rural area. employment: inactive = neither working nor looking for work (a student, retiree, homemaker or similar, fitting the age).
 - If the request gives constraints, every persona must satisfy them.
 - Otherwise follow each slot's profile hints: age_band is where the person sits in the audience's age range (younger, middle or older third); income_band is their income relative to this audience (lower, middle or higher third); gender_hint is their gender unless the audience itself specifies a gender.
 - Do not make everyone interested in the product. Many real people in an audience would not buy.
@@ -115,22 +116,25 @@ def profile_hints(n: int, seed: int) -> list[dict[str, str]]:
     ]
 
 
+DRAWN = ("age", "gender", "city", "education", "urbanisation", "employment")
+
+
 def _slot_profiles(study: Study) -> list[dict]:
-    """Per-slot profile. Turkey: exact age, gender and city drawn from TÜİK
-    data plus an income hint. Elsewhere: the spread hints, with an explicit
-    gender filter applied to every slot."""
-    hints = profile_hints(study.personas, study.seed)
-    if not demographics.is_turkey(study.country):
+    """Per-slot profile. Countries with official data (Turkey, and those in
+    the Eurostat snapshot): exact age, gender, (Turkey) city, education,
+    urbanisation and employment drawn in code; income follows
+    from these. Elsewhere: the spread hints, with an explicit gender filter
+    applied to every slot."""
+    spec = grounding.resolve(study)
+    if spec is None:
+        hints = profile_hints(study.personas, study.seed)
         if study.gender != "any":
             gender_hint = "woman" if study.gender == "female" else "man"
             hints = [{**h, "gender_hint": gender_hint} for h in hints]
         return hints
     labels = GENDER_LABELS[study.language]
-    people = demographics.draw(study.personas, demographics.resolve(study), study.seed)
-    return [
-        {"age": p["age"], "gender": labels[p["gender"]], "city": p["city"], "income_band": h["income_band"]}
-        for p, h in zip(people, hints)
-    ]
+    people = grounding.draw(study.personas, spec, study.seed)
+    return [{**{k: p[k] for k in DRAWN if k in p}, "gender": labels[p["gender"]]} for p in people]
 
 
 def _business_slots(study: Study) -> list[dict]:
@@ -207,10 +211,12 @@ async def build_panel(
         list(range(i, min(i + BATCH_SIZE, len(segments))))
         for i in range(0, len(segments), BATCH_SIZE)
     ]
-    constraints = {}  # explicit filters outside Turkey, where exact values are not drawn
+    constraints = {}  # explicit filters where exact values are not drawn
+    if not is_business and grounding.country_code(study.country) is None and (
+        study.age_min is not None or study.age_max is not None
+    ):
+        constraints["age_range"] = [study.age_min, study.age_max]
     if not demographics.is_turkey(study.country):
-        if not is_business and (study.age_min is not None or study.age_max is not None):
-            constraints["age_range"] = [study.age_min, study.age_max]
         if study.cities:
             constraints["cities"] = study.cities
         if is_business and study.sectors:
@@ -262,7 +268,7 @@ async def build_panel(
                 p = found[i]
                 p["id"] = i
                 p["segment"] = segments[i]
-                p.update({k: slots[i][k] for k in ("age", "gender", "city") if k in slots[i]})
+                p.update({k: slots[i][k] for k in DRAWN if k in slots[i]})
                 if is_business:
                     p["customer_type"] = "business"
                     p.update({k: slots[i][k] for k in ("sector", "role") if k in slots[i]})

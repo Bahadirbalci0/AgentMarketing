@@ -16,7 +16,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from . import demographics
+from . import demographics, grounding
 from .demographics import fold
 
 DATA_FILE = Path(__file__).with_name("tr_business.json")
@@ -205,8 +205,8 @@ def panel_spec(study) -> dict[str, Any] | None:
     draw. None for a consumer panel outside Turkey, where nothing is drawn."""
     individuals, businesses = split(study.personas, study.customer_type)
     spec: dict[str, Any] = {}
-    if individuals and demographics.is_turkey(study.country):
-        spec = demographics.resolve(study)
+    if individuals:
+        spec = grounding.resolve(study) or {}
     if businesses:
         spec["business"] = resolve(study)
     if not spec:

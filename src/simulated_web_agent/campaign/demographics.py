@@ -167,17 +167,18 @@ def _systematic(weights: list[float], n: int, rng: random.Random) -> list[int]:
     return out
 
 
-def draw(n: int, spec: dict[str, Any], seed: int) -> list[dict[str, Any]]:
+def draw(n: int, spec: dict[str, Any], seed: int, age_sex: list[list] | None = None) -> list[dict[str, Any]]:
     """n people as {age, gender, city}, deterministic for a given seed. Age and
     sex follow the joint age-sex table within [age_min, age_max]; provinces
-    follow population, independently of age."""
+    follow population, independently of age. ``age_sex`` rows of another
+    country replace Turkey's table, and then no province is drawn."""
     if n <= 0:
         return []
     rng = random.Random(seed)
     lo, hi = spec["age_min"], spec["age_max"]
     sexes = ["female", "male"] if spec["gender"] == "any" else [spec["gender"]]
     cells, weights = [], []
-    for a_from, a_to, female, male in data()["age_sex"]["rows"]:
+    for a_from, a_to, female, male in age_sex or data()["age_sex"]["rows"]:
         a, b = max(lo, a_from), min(hi, a_to)
         if a > b:
             continue
@@ -187,6 +188,9 @@ def draw(n: int, spec: dict[str, Any], seed: int) -> list[dict[str, Any]]:
             weights.append((female if sex == "female" else male) * share)
     people = [cells[i] for i in _systematic(weights, n, rng)]
     people = [(rng.randint(a, b), sex) for a, b, sex in people]
+    if age_sex is not None:
+        rng.shuffle(people)
+        return [{"age": age, "gender": sex} for age, sex in people]
 
     wanted = set(spec["cities"])
     provinces = [(c, p) for c, p in data()["provinces"]["rows"] if not wanted or c in wanted]
