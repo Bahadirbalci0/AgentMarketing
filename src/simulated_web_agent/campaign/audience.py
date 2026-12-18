@@ -12,11 +12,15 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import random
 from typing import Awaitable, Callable, Optional
 
 from ..agent import gpt
+from ..agent.usage import BudgetExceeded
 from .study import Study
+
+log = logging.getLogger(__name__)
 
 SEGMENTS = [
     ("innovator", 0.025),
@@ -26,6 +30,14 @@ SEGMENTS = [
     ("laggard", 0.16),
 ]
 BATCH_SIZE = 8
+ATTEMPTS = 2  # a batch that fails or skips slots is asked once more for those slots
+
+# Batches are generated in parallel and cannot see each other, so left alone
+# they converge on the same typical person. Each slot gets profile hints,
+# spread evenly over the panel, to keep it varied.
+AGE_BANDS = ["younger", "middle", "older"]
+INCOME_BANDS = ["lower", "middle", "higher"]
+GENDERS = ["woman", "man"]
 
 SYSTEM = """You create realistic, distinct consumer personas for market research.
 
@@ -34,6 +46,7 @@ Rules:
 - Make them concretely different: age, gender, city, job, income, household, daily habits, media use, spending style.
 - Be realistic about money: incomes and budgets typical for the country, in the given currency.
 - Adopter segments: innovator = seeks new things, accepts risk; early_adopter = opinion leader, tries early if useful; early_majority = deliberate, waits for proof; late_majority = skeptical, price-sensitive, buys when it is the norm; laggard = resists change, buys only when necessary.
+- Follow each slot's profile hints: age_band is where the person sits in the audience's age range (younger, middle or older third); income_band is their income relative to this audience (lower, middle or higher third); gender_hint is their gender unless the audience itself specifies a gender.
 - Do not make everyone interested in the product. Many real people in an audience would not buy.
 - Write every text field in {language_name}.
 
@@ -54,13 +67,34 @@ def assign_segments(n: int, seed: int) -> list[str]:
     return slots
 
 
+def _spread(values: list[str], n: int, seed: int) -> list[str]:
+    """n values in near-equal shares, in a seeded random order."""
+    out = [values[i % len(values)] for i in range(n)]
+    random.Random(seed).shuffle(out)
+    return out
+
+
+def profile_hints(n: int, seed: int) -> list[dict[str, str]]:
+    ages = _spread(AGE_BANDS, n, seed + 1)
+    incomes = _spread(INCOME_BANDS, n, seed + 2)
+    genders = _spread(GENDERS, n, seed + 3)
+    return [
+        {"age_band": a, "income_band": i, "gender_hint": g}
+        for a, i, g in zip(ages, incomes, genders)
+    ]
+
+
 async def build_panel(
     study: Study,
     chat: Callable[..., Awaitable[str]] = None,
     on_progress: Optional[Callable[[int, int], None]] = None,
 ) -> list[dict]:
+    """Personas for the study, in slot order. A slot the model fails to fill
+    after ATTEMPTS tries is left out rather than sinking the whole study;
+    raises only if no persona at all could be created, or on BudgetExceeded."""
     chat = chat or gpt.async_chat
     segments = assign_segments(study.personas, study.seed)
+    hints = profile_hints(study.personas, study.seed)
     language_name = "Turkish" if study.language == "tr" else "English"
     system = SYSTEM.format(language_name=language_name)
     batches = [
@@ -68,15 +102,15 @@ async def build_panel(
         for i in range(0, len(segments), BATCH_SIZE)
     ]
     done = 0
+    errors: list[str] = []
 
-    async def one_batch(slot_ids: list[int]) -> list[dict]:
-        nonlocal done
+    async def ask(slot_ids: list[int]) -> dict[int, dict]:
         request = {
             "target_audience": study.audience,
             "country": study.country,
             "currency": study.currency,
             "product_category": study.category or study.product_name,
-            "slots": [{"slot": i, "adopter_segment": segments[i]} for i in slot_ids],
+            "slots": [{"slot": i, "adopter_segment": segments[i], **hints[i]} for i in slot_ids],
         }
         raw = await chat(
             [
@@ -86,20 +120,40 @@ async def build_panel(
             json_mode=True,
             purpose="persona",
         )
-        by_slot = {}
+        found = {}
         for p in json.loads(raw).get("personas", []):
-            if isinstance(p, dict) and p.get("slot") in slot_ids:
-                by_slot[p["slot"]] = p
+            if isinstance(p, dict) and p.get("slot") in slot_ids and p.get("name"):
+                found[p["slot"]] = p
+        return found
+
+    async def one_batch(slot_ids: list[int]) -> list[dict]:
+        nonlocal done
+        found: dict[int, dict] = {}
+        for _ in range(ATTEMPTS):
+            missing = [i for i in slot_ids if i not in found]
+            if not missing:
+                break
+            try:
+                found.update(await ask(missing))
+            except BudgetExceeded:
+                raise
+            except Exception as e:  # bad JSON, provider error after retries, ...
+                errors.append(str(e)[:200])
+                log.warning("persona batch failed: %r", e)
         personas = []
         for i in slot_ids:
-            p = by_slot.get(i) or {"name": f"Persona {i + 1}"}
-            p["id"] = i
-            p["segment"] = segments[i]
-            personas.append(p)
+            if i in found:
+                p = found[i]
+                p["id"] = i
+                p["segment"] = segments[i]
+                personas.append(p)
         done += len(slot_ids)
         if on_progress:
             on_progress(done, len(segments))
         return personas
 
     results = await asyncio.gather(*[one_batch(b) for b in batches])
-    return [p for batch in results for p in batch]
+    panel = [p for batch in results for p in batch]
+    if not panel:
+        raise RuntimeError("Could not create any personas" + (f": {errors[-1]}" if errors else ""))
+    return panel

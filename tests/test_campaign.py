@@ -89,7 +89,7 @@ def test_full_study_writes_report_and_files(tmp_path):
 
     assert res["answered"] == 20 and res["partial"] is None
     assert calls.count("persona") == 3  # batches of 8
-    assert calls.count("campaign_answer") == 20
+    assert calls.count("campaign_answer") == 40  # answers, then intent at candidate prices
     assert calls.count("campaign_summary") == 1
     for f in ("study.json", "personas.json", "answers.json", "analysis.json", "summary.json", "usage.json", "report.html"):
         assert (tmp_path / f).exists(), f
@@ -129,6 +129,8 @@ def test_budget_stop_still_writes_a_partial_report(tmp_path):
     res = asyncio.run(run_study(study, out_dir=tmp_path, chat=limited))
     assert res["partial"]
     assert (tmp_path / "report.html").exists()
+    # the two interviews whose calls finished before the limit are kept
+    assert res["answered"] == 2
 
 
 def test_segment_mix_follows_adoption_shares():
@@ -193,3 +195,56 @@ def test_cost_estimate_scales_with_panel():
     big = estimate_cost(make_study(personas=200))
     assert small["low"] < small["expected"] < small["high"]
     assert big["expected"] > small["expected"]
+
+
+def test_price_questions_do_not_show_candidate_prices(tmp_path):
+    study = make_study(personas=4)
+    chat, _ = fake_chat_factory(study)
+    seen = []
+
+    async def spy(messages, **kw):
+        if kw["purpose"] == "campaign_answer":
+            seen.append(messages[0]["content"])
+        return await chat(messages, **kw)
+
+    asyncio.run(run_study(study, out_dir=tmp_path, chat=spy))
+    first = [s for s in seen if "too_expensive" in s]
+    second = [s for s in seen if "intent_at" in s]
+    assert len(first) == 4 and len(second) == 4
+    assert all("249" not in s for s in first)  # open price questions come first, unanchored
+    assert all("too_expensive" not in s for s in second)
+
+
+def test_failed_persona_batch_is_retried_then_skipped(tmp_path):
+    study = make_study(personas=16, candidate_prices=[], ask_concepts=False, concepts=[])
+    chat, _ = fake_chat_factory(study)
+    attempts = {"n": 0}
+
+    async def flaky(messages, **kw):
+        if kw["purpose"] == "persona":
+            req = json.loads(messages[1]["content"])
+            if 0 in [s["slot"] for s in req["slots"]]:  # first batch always fails
+                attempts["n"] += 1
+                raise ValueError("Invalid JSON in response")
+        return await chat(messages, **kw)
+
+    res = asyncio.run(run_study(study, out_dir=tmp_path, chat=flaky))
+    assert attempts["n"] == 2  # asked twice, then left out
+    assert res["answered"] == 8 and res["partial"] is None
+
+
+def test_panel_hints_are_balanced():
+    from simulated_web_agent.campaign.audience import profile_hints
+
+    hints = profile_hints(30, seed=7)
+    assert [h["age_band"] for h in hints].count("younger") == 10
+    assert [h["income_band"] for h in hints].count("higher") == 10
+    assert [h["gender_hint"] for h in hints].count("woman") == 15
+
+
+def test_currency_is_escaped_in_report(tmp_path):
+    study = make_study(personas=6, currency="<script>x</script>", ask_concepts=False, concepts=[])
+    chat, _ = fake_chat_factory(study)
+    asyncio.run(run_study(study, out_dir=tmp_path, chat=chat))
+    html = (tmp_path / "report.html").read_text(encoding="utf-8")
+    assert "<script>x" not in html and "&lt;script&gt;x" in html

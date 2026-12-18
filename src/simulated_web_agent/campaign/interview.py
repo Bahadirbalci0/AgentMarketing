@@ -1,4 +1,10 @@
-"""Ask each persona the study's questions in one call and validate the answer."""
+"""Ask each persona the study's questions and validate the answers.
+
+Everything is asked in one call, except purchase intent at the candidate
+prices: that comes in a second call, so the open price questions (Van
+Westendorp) are answered without seeing, and anchoring on, the prices the
+founder has in mind.
+"""
 
 from __future__ import annotations
 
@@ -34,11 +40,6 @@ def answer_schema(study: Study, concept_keys: list[str]) -> dict[str, Any]:
             "expensive": f"price in {study.currency} at which it starts to feel expensive but you would still consider it",
             "too_expensive": f"price in {study.currency} at which it is too expensive to consider",
         }
-        if study.candidate_prices:
-            price["intent_at"] = {
-                _price_key(p): "1-5, how likely you would buy at this price"
-                for p in study.candidate_prices
-            }
         schema["price"] = price
     if study.ask_timing:
         schema["timing"] = {
@@ -63,6 +64,15 @@ def answer_schema(study: Study, concept_keys: list[str]) -> dict[str, Any]:
     return schema
 
 
+def intent_schema(study: Study) -> dict[str, Any]:
+    return {
+        "intent_at": {
+            _price_key(p): f"1-5, how likely you would buy at {_price_key(p)} {study.currency}"
+            for p in study.candidate_prices
+        }
+    }
+
+
 def _price_key(p: float) -> str:
     return str(int(p)) if float(p).is_integer() else str(p)
 
@@ -81,6 +91,24 @@ async def interview(
     keyed = concept_order(study, persona["id"]) if study.ask_concepts else []
     schema = answer_schema(study, [k for k, _ in sorted(keyed)])
     language_name = "Turkish" if study.language == "tr" else "English"
+
+    async def ask(schema: dict, briefing: dict) -> dict:
+        raw = await chat(
+            [
+                {
+                    "role": "system",
+                    "content": SYSTEM.format(
+                        language_name=language_name,
+                        schema=json.dumps(schema, indent=1, ensure_ascii=False),
+                    ),
+                },
+                {"role": "user", "content": json.dumps(briefing, ensure_ascii=False)},
+            ],
+            json_mode=True,
+            purpose="campaign_answer",
+        )
+        return json.loads(raw)
+
     briefing: dict[str, Any] = {
         "you_are": {k: v for k, v in persona.items() if k not in ("id",)},
         "product": {
@@ -91,23 +119,17 @@ async def interview(
         "country": study.country,
         "currency": study.currency,
     }
+    base_briefing = dict(briefing)
     if keyed:
         briefing["concepts_to_rate"] = [{"key": k, "text": t} for k, t in keyed]
-    raw = await chat(
-        [
-            {
-                "role": "system",
-                "content": SYSTEM.format(
-                    language_name=language_name,
-                    schema=json.dumps(schema, indent=1, ensure_ascii=False),
-                ),
-            },
-            {"role": "user", "content": json.dumps(briefing, ensure_ascii=False)},
-        ],
-        json_mode=True,
-        purpose="campaign_answer",
-    )
-    return clean_answer(json.loads(raw), study)
+    answer = await ask(schema, briefing)
+    if study.ask_price and study.candidate_prices:
+        intents = await ask(intent_schema(study), base_briefing)
+        found = intents.get("intent_at") or (intents.get("price") or {}).get("intent_at")
+        if not isinstance(answer.get("price"), dict):
+            answer["price"] = {}
+        answer["price"]["intent_at"] = found or {}
+    return clean_answer(answer, study)
 
 
 def _num(v: Any, lo: float | None = None, hi: float | None = None) -> float | None:
