@@ -26,6 +26,15 @@
     <h1 data-i18n="campaign_title"></h1>
     <p class="lead" data-i18n="campaign_lead"></p>
     <form id="campaign-form">
+      <fieldset class="customers">
+        <legend data-i18n="f_customers"></legend>
+        <div class="radios">
+          <label><input type="radio" name="customer_type" value="individuals" checked> <span data-i18n="c_individuals"></span></label>
+          <label><input type="radio" name="customer_type" value="businesses"> <span data-i18n="c_businesses"></span></label>
+          <label><input type="radio" name="customer_type" value="both"> <span data-i18n="c_both"></span></label>
+        </div>
+        <small class="muted customer-hint"></small>
+      </fieldset>
       <label><span data-i18n="tpl"></span>
         <select id="template">
           <option value="" data-i18n="tpl_blank"></option>
@@ -91,6 +100,15 @@
     <h1 data-i18n="site_title"></h1>
     <p class="lead" data-i18n="site_lead"></p>
     <form id="site-form">
+      <fieldset class="customers">
+        <legend data-i18n="f_customers"></legend>
+        <div class="radios">
+          <label><input type="radio" name="customer_type" value="individuals" checked> <span data-i18n="c_individuals"></span></label>
+          <label><input type="radio" name="customer_type" value="businesses"> <span data-i18n="c_businesses"></span></label>
+          <label><input type="radio" name="customer_type" value="both"> <span data-i18n="c_both"></span></label>
+        </div>
+        <small class="muted customer-hint"></small>
+      </fieldset>
       <label><span data-i18n="f_url"></span><input name="url" type="url" required placeholder="https://"></label>
       <label><span data-i18n="f_audience"></span><textarea name="audience" rows="2" required data-ph="ph_audience"></textarea></label>
       <div class="grid4">

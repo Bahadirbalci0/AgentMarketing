@@ -68,6 +68,8 @@ Bunlar varsayılan Claude modelleriyle token sayılarından yapılmış tahminle
 
 Panel gerçekçi bir benimseme segmenti karışımıyla kurulur (çoğu insan erken benimseyen değildir). Bu, yapay zekâ personalarının fazla hevesli olma eğilimini dengeler. Türkiye'deki testlerde her personanın yaşı, cinsiyeti ve ili, belirlediğin ya da hedef kitlede yazdığın aralıkta ("25-40 yaş arası, İstanbul'da yaşayan anneler") resmi nüfus verisinden (TÜİK; yaş ve cinsiyet için Eurostat üzerinden) çekilir. Rapor panelin nasıl kurulduğunu yazar; ülke nüfus payları bir varsayımdır, müşterilerinin dağılımı değildir.
 
+İşletmelere satıyorsan "Müşterilerin kim?" sorusunda *İşletmeler*i (ya da *İkisi de*: örneğin gönderenleri firma, alıcıları birey olan bir lojistik sitesi; panel yarı yarıya bölünür) seç. İşletme personaları firmalardaki karar vericilerdir: Türkiye için sektör ve büyüklük girişim sayılarından (Eurostat iş demografisi, TÜİK derlemesi), il nüfus payından, personanın rolü (sahip, satın alma, günlük kullanıcı) firma büyüklüğüne göre çekilir. Sektörü daraltmak için hedef kitlede yaz ("e-ticaret satıcıları, üreticiler"). Türkiye dışında modele yalnızca büyüklük ve rol ipuçları verilir.
+
 Şablonlar (yeni ürün fikri, fiyat belirleme, kampanya zamanlaması, isim veya slogan testi) doğru soruları hazır seçer. Testten sonra istediğin personayla sohbet edip ek sorular sorabilirsin.
 
 ## Sorumlu kullanım

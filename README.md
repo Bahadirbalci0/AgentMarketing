@@ -76,6 +76,8 @@ How cost is kept low:
 
 The panel is built with a realistic mix of adopter segments (most people are not early adopters), which counters the tendency of AI personas to be enthusiastic. For studies in Turkey, each persona's age, gender and province are drawn from official population data (TÜİK, via Eurostat for age and sex) within the range you set or describe ("25-40 yaş arası, İstanbul'da yaşayan anneler"). The report states how the panel was built; national shares are an assumption, not your customers' distribution.
 
+If you sell to businesses, answer "Who are your customers?" with *Businesses* (or *Both*, e.g. a logistics site whose senders are firms and recipients are people; the panel is then split half and half). Business personas are decision-makers in firms: for Turkey, sector and size class are drawn from the number of enterprises (Eurostat business demography, compiled by TÜİK), the province by population share, and the persona's role (owner, purchasing, day-to-day user) by firm size. Name the sector in the audience ("e-ticaret satıcıları, üreticiler") to restrict it. Outside Turkey the model only gets size and role hints.
+
 Templates (new product idea, pricing, campaign timing, name or slogan test) pre-select the right questions. After a run you can chat with any persona to ask follow-up questions.
 
 ## For developers

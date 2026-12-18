@@ -31,6 +31,10 @@ const I18N = {
     permission: "Bu sayfa benim ya da test etmek için iznim var.",
     f_age_min: "En düşük yaş", f_age_max: "En yüksek yaş", f_gender: "Cinsiyet", g_any: "Hepsi", g_female: "Kadın", g_male: "Erkek",
     f_cities: "İller (isteğe bağlı, virgülle)", ph_cities: "boş = tüm Türkiye",
+    f_customers: "Müşterilerin kim?", c_individuals: "Bireyler", c_businesses: "İşletmeler", c_both: "İkisi de",
+    c_hint_individuals: "Tüketiciler: Türkiye'de yaş, cinsiyet ve il TÜİK nüfus verisine göre dağıtılır.",
+    c_hint_businesses: "Firmalardaki karar vericiler; sektör ve büyüklük resmi girişim sayılarından. Sektörü hedef kitlede yaz (örn. e-ticaret satıcıları, üreticiler). Yaş ve cinsiyet filtresi uygulanmaz.",
+    c_hint_both: "Örn. bir lojistik sitesi: satıcılar işletme, paketi alanlar bireydir. Panel yarı yarıya bölünür.",
     reports_title: "Raporlar", no_reports: "Henüz rapor yok.",
     settings_title: "Ayarlar",
     key_help: "Kampanya ve site testleri için bir model sağlayıcısı seç.",
@@ -86,6 +90,10 @@ const I18N = {
     permission: "This page is mine or I have permission to test it.",
     f_age_min: "Min age", f_age_max: "Max age", f_gender: "Gender", g_any: "Any", g_female: "Women", g_male: "Men",
     f_cities: "Cities (optional, comma separated)", ph_cities: "empty = all of Turkey",
+    f_customers: "Who are your customers?", c_individuals: "Individuals", c_businesses: "Businesses", c_both: "Both",
+    c_hint_individuals: "Consumers: in Turkey, age, gender and province follow TÜİK population data.",
+    c_hint_businesses: "Decision-makers in firms; sector and size follow official enterprise counts. Name the sector in the audience (e.g. online sellers, manufacturers). Age and gender filters do not apply.",
+    c_hint_both: "E.g. a logistics site: sellers are businesses, parcel recipients are individuals. The panel is split half and half.",
     reports_title: "Reports", no_reports: "No reports yet.",
     settings_title: "Settings",
     key_help: "Choose a model provider for campaign and site tests.",
@@ -125,6 +133,7 @@ function applyLang() {
   $$("[data-i18n]").forEach((el) => { const v = t(el.dataset.i18n); if (typeof v === "string") el.textContent = v; });
   $$("[data-ph]").forEach((el) => { el.placeholder = t(el.dataset.ph); });
   templateHint();
+  ["#campaign-form", "#site-form"].forEach((s) => customerUI($(s)));
   updateEstimates();
   loadSettings();
 }
@@ -181,10 +190,18 @@ function applyTemplate(id) {
 
 const lines = (s) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 
+// Customer type: its hint, and age and gender filters only for individuals.
+function customerUI(f) {
+  const type = f.elements.customer_type.value;
+  $(".customer-hint", f).textContent = t(`c_hint_${type}`);
+  ["age_min", "age_max", "gender"].forEach((n) => { f.elements[n].disabled = type === "businesses"; });
+}
+
 // Optional panel filters shared by both forms; empty means "not set".
 function panelFilters(f) {
   const n = (name) => (f.elements[name].value === "" ? null : Number(f.elements[name].value));
   return {
+    customer_type: f.elements.customer_type.value,
     age_min: n("age_min"), age_max: n("age_max"), gender: f.elements.gender.value,
     cities: f.elements.cities.value.split(",").map((x) => x.trim()).filter(Boolean),
   };
@@ -406,8 +423,11 @@ document.addEventListener("DOMContentLoaded", () => {
   $$("[data-goto]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); showTab(a.dataset.goto); }));
   $("#lang").addEventListener("change", (e) => { lang = e.target.value; localStorage.setItem("am_lang", lang); applyLang(); });
   $("#template").addEventListener("change", (e) => applyTemplate(e.target.value));
-  $("#campaign-form").addEventListener("input", updateEstimates);
-  $("#site-form").addEventListener("input", updateEstimates);
+  ["#campaign-form", "#site-form"].forEach((s) => {
+    const f = $(s);
+    f.addEventListener("input", updateEstimates);
+    f.addEventListener("change", (e) => { if (e.target.name === "customer_type") customerUI(f); });
+  });
   $("#campaign-form").elements.image.addEventListener("change", () => {
     const img = $("#image-preview");
     if (img.src) URL.revokeObjectURL(img.src);

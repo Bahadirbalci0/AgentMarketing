@@ -117,6 +117,34 @@ def test_job_needs_key_and_valid_budget(client, monkeypatch):
     assert r.status_code == 400
 
 
+@pytest.mark.parametrize("kind", ["campaign", "site"])
+def test_customer_type_reaches_the_job(client, monkeypatch, kind):
+    params = CAMPAIGN if kind == "campaign" else {"url": "https://example.com", "task": "x", "audience": "y", "personas": 2}
+    params = {**params, "customer_type": "both", "sectors": ["imalat"]}
+    est = client.post("/api/estimate", json={"kind": kind, "params": params}, headers=H)
+    plain = client.post("/api/estimate", json={"kind": kind, "params": {**params, "customer_type": "individuals"}}, headers=H)
+    assert est.status_code == 200 and est.json == plain.json  # the estimate does not depend on it
+    bad = client.post("/api/estimate", json={"kind": kind, "params": {**params, "customer_type": "x"}}, headers=H)
+    assert bad.status_code == 400
+
+    seen = []
+
+    async def fake_run(obj, out_dir, on_progress):
+        seen.append((obj.customer_type, obj.sectors))
+        out_dir.mkdir(parents=True)
+        (out_dir / "report.html").write_text("ok")
+        return {"usage": {"total": {}}, "summary": {}, "partial": None}
+
+    monkeypatch.setattr(server, "run_study" if kind == "campaign" else "run_site_test", fake_run)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+    job_id = client.post("/api/jobs", json={"kind": kind, "params": params, "budget_usd": 1}, headers=H).json["id"]
+    for _ in range(50):
+        if client.get(f"/api/jobs/{job_id}").json["status"] != "running":
+            break
+        time.sleep(0.05)
+    assert seen == [("both", ["C"])]
+
+
 def test_report_path_cannot_escape_runs(client):
     assert client.get("/reports/..%2F..%2Fetc/report.html").status_code == 404
 
@@ -253,3 +281,12 @@ def test_chat_needs_key_and_waits_for_running_job(client, campaign_run, fake_cha
     r = client.post("/api/chat", json=chat_body(), headers=H)
     assert r.status_code == 409 and r.json["error"] == "busy"
     assert not fake_chat
+
+
+def test_both_forms_ask_who_the_customers_are(client):
+    html = client.get("/").data.decode()
+    assert html.count('name="customer_type" value="businesses"') == 2 and html.count('value="individuals" checked') == 2
+    js = client.get("/static/app.js").data.decode()
+    assert "customer_type: f.elements.customer_type.value" in js
+    for key in ("f_customers", "c_individuals", "c_businesses", "c_both", "c_hint_both"):
+        assert js.count(f"{key}:") == 2  # tr and en
