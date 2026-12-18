@@ -73,7 +73,6 @@ Rules:
 - When a slot gives a sector, size class (number of employees), city or role, keep exactly that; invent everything else to fit. "0" employees means the owner works alone.
 - Roles: owner = owner or general manager who decides and pays; purchasing = purchasing, finance or procurement manager who compares offers and needs approval above a spending limit; operations = the person who uses the product or service day to day (operations, logistics, e-commerce, office), who recommends but does not sign.
 - Size shapes everything: firms with under 10 employees are run by the owner, with tight cash flow, little formal process and often few digital tools; firms with 10 or more have more process, several people in the decision and existing contracts.
-- business_context, when given, holds official survey figures on how digital firms of each size are; use them to keep the panel realistic. Firms under 10 employees are not covered, so do not assume they are digital.
 - Be realistic about money: turnover and budgets typical for that sector and size in the country, in the given currency.
 - Be honest about adoption: most firms already have a supplier, a tool or a manual way of doing this, and switching costs time, money and risk. Many would not switch for a small gain.
 - Adopter segments: innovator = seeks new things, accepts risk; early_adopter = opinion leader, tries early if useful; early_majority = deliberate, waits for proof; late_majority = skeptical, price-sensitive, buys when it is the norm; laggard = resists change, buys only when necessary.
@@ -229,8 +228,6 @@ async def build_panel(
         }
         if constraints:
             request["constraints"] = constraints
-        if is_business and demographics.is_turkey(study.country):
-            request["business_context"] = business.context()
         raw = await chat(
             [
                 {"role": "system", "content": system},

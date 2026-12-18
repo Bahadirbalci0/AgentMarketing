@@ -143,7 +143,6 @@ def resolve(study) -> dict[str, Any]:
         d = data()
         spec["sources"] = [
             {"label": d["enterprises"]["label"], "reference_date": str(d["enterprises"]["reference_year"])},
-            {"label": d["digital"]["label"], "reference_date": d["digital"]["published"]},
         ]
     return spec
 
@@ -198,17 +197,6 @@ def hints(n: int, seed: int) -> list[dict[str, str]]:
     sizes = [HINT_SIZES[i % len(HINT_SIZES)] for i in range(n)]
     rng.shuffle(sizes)
     return [{"size": s, "role": r} for s, r in zip(sizes, _roles(sizes, rng))]
-
-
-def context() -> dict[str, Any]:
-    """Official digital-adoption benchmarks by size, for the persona prompt."""
-    d = data()["digital"]
-    return {
-        "official_ict_survey_pct_by_employees": {
-            name: dict(zip(d["size_classes"], values)) for name, values in d["indicators_pct"].items()
-        },
-        "coverage": d["coverage"],
-    }
 
 
 def panel_spec(study) -> dict[str, Any] | None:

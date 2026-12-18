@@ -48,8 +48,6 @@ def test_digital_indicators_cover_ten_plus_only():
     assert all(len(v) == 4 for v in d["indicators_pct"].values())
     assert d["indicators_pct"]["sells_online_web_or_edi_2025"] == [16.4, 18.3, 29.7, 17.1]
     assert "fewer than 10" in d["coverage"]
-    ctx = bz.context()
-    assert ctx["official_ict_survey_pct_by_employees"]["uses_social_media"]["250+"] == 86.6
 
 
 # ---------------------------------------------------------------- validation and matching
@@ -158,7 +156,7 @@ def test_business_panel_uses_business_prompt_and_drawn_values():
     panel = asyncio.run(build_panel(s, fake_persona_chat(seen)))
     system, req = seen[0]
     assert system == BUSINESS_SYSTEM.format(language_name="Turkish")
-    assert "official_ict_survey_pct_by_employees" in req["business_context"]
+    assert "business_context" not in req  # personas never see official survey rates
     slots = {x["slot"]: x for x in req["slots"]}
     assert all(x["sector"] == "Toptan ve perakende ticaret" and x["role"] in ("owner", "purchasing", "operations") for x in slots.values())
     assert len(panel) == 6

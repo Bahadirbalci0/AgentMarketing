@@ -86,7 +86,7 @@ T = {
         "business_caveat": (
             "Sektör ve çalışan sayısı Türkiye'deki girişim sayılarına göre dağıtıldı; il, firma verisi olmadığı için "
             "nüfus payına göre yaklaşık çekildi. Personanın firmadaki rolü (sahip, satın alma, kullanıcı) büyüklüğe göre "
-            "varsayılan ağırlıklarla seçildi. 10'dan az çalışanlı firmalar için resmi dijital kullanım verisi yoktur."
+            "varsayılan ağırlıklarla seçildi."
         ),
         "business_hints": (
             "Bu ülke için resmi işletme verisi yok: sektör ve büyüklük dağılımı yalnızca modele verilen ipuçlarından gelir."
@@ -175,8 +175,7 @@ T = {
         "business_caveat": (
             "Sector and number of employees follow the number of enterprises in Turkey; with no firm-by-province data, "
             "the province follows population shares as an approximation. The persona's role in the firm (owner, "
-            "purchasing, user) uses assumed weights by size. There is no official digital-adoption data for firms "
-            "with fewer than 10 employees."
+            "purchasing, user) uses assumed weights by size."
         ),
         "business_hints": (
             "There is no official business data for this country: the sector and size spread come only from hints given to the model."
