@@ -11,8 +11,76 @@ import openai
 from . import context, gpt
 from .gpt import async_chat, embed_text, load_prompt
 
-MEMORY_IMPORTANCE_PROMPT = load_prompt("memory_importance")
+MEMORY_IMPORTANCE_PROMPT = load_prompt("memory_importance_batch")
+# Memories scored per call. One call per batch instead of one per memory means
+# the prompt, persona, intent and plan are sent once per batch, not per memory.
+IMPORTANCE_BATCH_SIZE = 20
+DEFAULT_IMPORTANCE = 5  # on the 1-10 scale, used when a score is missing
 logger = logging.getLogger(__name__)
+
+
+def _parse_scores(raw: str, n: int) -> list[float]:
+    """Map a batch response to n scores; missing or invalid ones get the default."""
+    scores = [float(DEFAULT_IMPORTANCE)] * n
+    try:
+        entries = json.loads(raw).get("scores", [])
+    except Exception:
+        logger.warning("Importance batch returned invalid JSON; using defaults")
+        return scores
+    seen = set()
+    for pos, entry in enumerate(entries):
+        if not isinstance(entry, dict):
+            continue
+        idx = entry.get("id", pos)
+        try:
+            idx = int(idx)
+            score = float(entry["score"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if 0 <= idx < n:
+            scores[idx] = min(max(score, 1.0), 10.0)
+            seen.add(idx)
+    if len(seen) < n:
+        logger.warning(
+            "Importance batch scored %d of %d memories; defaults for the rest",
+            len(seen),
+            n,
+        )
+    return scores
+
+
+async def score_importance(agent, contents: list[str]) -> list[float]:
+    """Score memories in batches. Returns raw 1-10 scores, one per memory."""
+    plan = agent.current_plan.content if agent.current_plan else None
+    batches = [
+        contents[i : i + IMPORTANCE_BATCH_SIZE]
+        for i in range(0, len(contents), IMPORTANCE_BATCH_SIZE)
+    ]
+
+    async def score_batch(batch: list[str]) -> list[float]:
+        request = [
+            {"role": "system", "content": MEMORY_IMPORTANCE_PROMPT},
+            {
+                "role": "user",
+                "content": json.dumps(
+                    {
+                        "persona": agent.persona,
+                        "intent": agent.intent,
+                        "plan": plan,
+                        "memories": [
+                            {"id": i, "memory": c} for i, c in enumerate(batch)
+                        ],
+                    }
+                ),
+            },
+        ]
+        raw = await async_chat(
+            request, json_mode=True, log=False, purpose="memory_importance"
+        )
+        return _parse_scores(raw, len(batch))
+
+    results = await asyncio.gather(*[score_batch(b) for b in batches])
+    return [score for batch_scores in results for score in batch_scores]
 
 
 class Memory:
@@ -91,29 +159,9 @@ class Memory:
                 memory_to_update = self.memories[start_idx:]
                 if not memory_to_update:
                     return np.array([]), 0
-                requests = [
-                    [
-                        {"role": "system", "content": MEMORY_IMPORTANCE_PROMPT},
-                        {
-                            "role": "user",
-                            "content": json.dumps(
-                                {
-                                    "persona": self.agent.persona,
-                                    "intent": self.agent.intent,
-                                    "memory": m.content,
-                                    "plan": self.agent.current_plan.content
-                                    if self.agent.current_plan
-                                    else None,
-                                }
-                            ),
-                        },
-                    ]
-                    for m in memory_to_update
-                ]
-                responses = await asyncio.gather(
-                    *[async_chat(r, json_mode=True, log=False) for r in requests]
+                new_importance = await score_importance(
+                    self.agent, [m.content for m in memory_to_update]
                 )
-                new_importance = [json.loads(r)["score"] for r in responses]
                 new_importance = np.array(new_importance) / 10
                 for i, m in enumerate(memory_to_update):
                     m.importance = new_importance[i]

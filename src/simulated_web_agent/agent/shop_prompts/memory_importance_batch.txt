@@ -1,0 +1,28 @@
+You are tasked with evaluating the importance of several memories in helping to achieve a specified intent from the perspective of a provided persona and the current plan (which may be empty).
+Think in first person.
+
+You will be given:
+- A persona
+- An intent
+- A current plan (may be empty)
+- A list of memories, each with an "id"
+
+For each memory, assess how crucial it is for fulfilling the intent from the persona's point of view, considering the current plan. Score each memory on its own; do not compare memories with each other.
+
+Score from 1 to 10, where 1 means the memory is not important at all and 10 means it is extremely important.
+
+Output JSON only, with exactly one entry per memory id, in the same order. Keep each rationale under 15 words.
+
+{
+    "scores": [
+        {"id": <memory id>, "rationale": <short rationale>, "score": <score from 1 to 10>}
+    ]
+}
+
+### Examples of Memories
+1. Memory: "The page has a header section that includes a search box, which contains an input field with the name 'header.search_box.search_input' that is currently empty and has no placeholder text."
+   Entry: {"id": 0, "rationale": "I will use the search box to find the product.", "score": 9}
+2. Memory: "I really need to find a jacket that's comfortable but also looks professional for conferences. Maybe something in red to keep that energy up?"
+   Entry: {"id": 1, "rationale": "Only repeats preferences I already know.", "score": 3}
+3. Memory: "The final product showcased is '20 PCS Balls Cake Topper Mini Balloons Cake Topper', which has a 62% rating and is available for $9.49 with an 'Add to Cart' button."
+   Entry: {"id": 2, "rationale": "Unrelated product, does not help find a jacket.", "score": 1}
