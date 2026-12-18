@@ -25,6 +25,7 @@ from ..agent import anthropic_provider, gpt
 from ..agent.usage import ledger
 from ..campaign import Study, run_study
 from ..campaign import estimate_cost as estimate_campaign
+from ..campaign import image as campaign_image
 from ..campaign.sitetest import SiteTest, run_site_test
 from ..campaign.sitetest import estimate_cost as estimate_site
 
@@ -40,6 +41,8 @@ ALLOWED_HOSTS = {"127.0.0.1", "localhost"}
 MAX_FINISHED_JOBS = 20
 
 app = Flask(__name__, static_folder=None)
+# Uploads are at most 5 MB; refuse larger requests before Flask spools them to disk.
+app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024
 jobs: dict[str, dict[str, Any]] = {}
 job_lock = threading.Lock()
 
@@ -150,7 +153,10 @@ def estimate():
     except Exception as e:
         return jsonify({"error": str(e)}), 400
     provider = selected_provider()
-    est = estimate_campaign(obj, provider) if isinstance(obj, Study) else estimate_site(obj, provider)
+    if isinstance(obj, Study):
+        est = estimate_campaign(obj, provider, with_image=data.get("has_image") is True)
+    else:
+        est = estimate_site(obj, provider)
     return jsonify({**est, "provider": provider})
 
 
@@ -159,7 +165,35 @@ def _use_provider(provider: str) -> None:
     gpt.embedding_provider = "local"
 
 
-def _run_job(job_id: str, obj, budget: float, provider: str) -> None:
+@app.post("/api/uploads")
+def upload():
+    """Store one image for a campaign's visual test; returns its id."""
+    f = request.files.get("file")
+    if f is None:
+        return jsonify(error="no file"), 400
+    data = f.stream.read(campaign_image.MAX_BYTES + 1)
+    if len(data) > campaign_image.MAX_BYTES:
+        return jsonify(error="image is larger than 5 MB"), 400
+    media_type = campaign_image.sniff(data)
+    if media_type is None:
+        return jsonify(error="unsupported image: use PNG, JPEG, WebP or GIF"), 400
+    upload_id = f"{uuid.uuid4().hex}.{campaign_image.EXTENSIONS[media_type]}"
+    folder = RUNS / "uploads"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / upload_id).write_bytes(data)
+    return jsonify(id=upload_id)
+
+
+def _upload_bytes(upload_id: str) -> bytes:
+    if not campaign_image.UPLOAD_ID.fullmatch(upload_id):
+        raise ValueError("invalid image id")
+    path = RUNS / "uploads" / upload_id
+    if not path.is_file():
+        raise ValueError("image not found; upload it again")
+    return path.read_bytes()
+
+
+def _run_job(job_id: str, obj, budget: float, provider: str, image: bytes | None) -> None:
     job = jobs[job_id]
 
     def progress(evt: dict) -> None:
@@ -171,7 +205,8 @@ def _run_job(job_id: str, obj, budget: float, provider: str) -> None:
         kind = "campaign" if isinstance(obj, Study) else "site"
         out_dir = RUNS / f"{kind}_{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}_{job_id[:4]}"
         if kind == "campaign":
-            res = asyncio.run(run_study(obj, out_dir=out_dir, on_progress=progress))
+            extra = {"image": image} if image is not None else {}
+            res = asyncio.run(run_study(obj, out_dir=out_dir, on_progress=progress, **extra))
         else:
             res = asyncio.run(run_site_test(obj, out_dir=out_dir, on_progress=progress))
         job.update(
@@ -195,6 +230,7 @@ def start_job():
         budget = float(data.get("budget_usd", 2))
         if not 0 < budget <= 500:
             raise ValueError("budget_usd must be between 0 and 500")
+        image = _upload_bytes(obj.image) if isinstance(obj, Study) and obj.image else None
     except Exception as e:
         return jsonify({"error": str(e)}), 400
     with job_lock:
@@ -208,7 +244,7 @@ def start_job():
             del jobs[k]  # dicts keep insertion order: oldest first
         job_id = uuid.uuid4().hex
         jobs[job_id] = {"id": job_id, "kind": data.get("kind"), "status": "running", "progress": {}}
-    threading.Thread(target=_run_job, args=(job_id, obj, budget, provider), daemon=True).start()
+    threading.Thread(target=_run_job, args=(job_id, obj, budget, provider, image), daemon=True).start()
     return jsonify({"id": job_id})
 
 

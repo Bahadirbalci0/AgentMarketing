@@ -94,8 +94,24 @@ def split_messages(messages: list[dict]) -> tuple[Optional[str], list[dict]]:
                 content = "".join(b.get("text", "") for b in content)
             system_parts.append(content or "")
         else:
-            rest.append({"role": m["role"], "content": m.get("content") or ""})
+            content = m.get("content") or ""
+            if isinstance(content, list):
+                content = [_claude_block(b) for b in content]
+            rest.append({"role": m["role"], "content": content})
     return ("\n\n".join(system_parts) or None), rest
+
+
+def _claude_block(block: dict) -> dict:
+    """Images come in the OpenAI content-part format (``image_url`` with a
+    data URI or a URL); Claude wants an ``image`` block. Other parts pass."""
+    if block.get("type") != "image_url":
+        return block
+    url = block["image_url"]["url"]
+    if url.startswith("data:"):
+        header, _, data = url.partition(",")
+        media_type = header[len("data:") :].split(";")[0]
+        return {"type": "image", "source": {"type": "base64", "media_type": media_type, "data": data}}
+    return {"type": "image", "source": {"type": "url", "url": url}}
 
 
 def build_request(

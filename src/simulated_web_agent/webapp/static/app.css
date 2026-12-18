@@ -19,7 +19,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid #b9d3ca;border-color:v
 @media(max-width:640px){.grid,.grid3{grid-template-columns:1fr}.top{flex-wrap:wrap}}
 .module{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
 .check{display:flex;gap:8px;align-items:baseline;margin:0}.check input{width:auto}
-.sub{margin:10px 0 0 24px}
+.sub{margin:10px 0 0 24px}.preview{display:block;max-width:240px;max-height:160px;border:1px solid var(--line);border-radius:8px}
 #template-hint{display:block;margin-top:4px;font-size:13px}
 .runbar{display:flex;align-items:flex-end;gap:16px;margin-top:20px;flex-wrap:wrap}
 .budget{width:160px;margin:0}.estimate{flex:1;color:var(--muted);font-size:14px;min-width:200px}

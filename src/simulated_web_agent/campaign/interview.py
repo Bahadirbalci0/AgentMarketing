@@ -1,16 +1,16 @@
 """Ask each persona the study's questions and validate the answers.
 
-Everything is asked in one call, except purchase intent at the candidate
-prices: that comes in a second call, so the open price questions (Van
-Westendorp) are answered without seeing, and anchoring on, the prices the
-founder has in mind.
+Everything is asked in one call, with the study's image attached if it has
+one, except purchase intent at the candidate prices: that comes in a second
+call, so the open price questions (Van Westendorp) are answered without
+seeing, and anchoring on, the prices the founder has in mind.
 """
 
 from __future__ import annotations
 
 import json
 import random
-from typing import Any, Awaitable, Callable
+from typing import Any, Awaitable, Callable, Optional
 
 from .study import CHANNELS, Study
 
@@ -56,6 +56,11 @@ def answer_schema(study: Study, concept_keys: list[str]) -> dict[str, Any]:
         schema["channels"] = (
             "up to 3 of: " + ", ".join(CHANNELS) + " (where you would most likely notice or buy this)"
         )
+    if study.image:
+        schema["image_reaction"] = {
+            "appeal": "1-5, how much the attached image appeals to you",
+            "comment": "short reason: what catches your eye or puts you off",
+        }
     schema["hesitation"] = "your biggest reason not to buy"
     schema["convince"] = "what would make you buy"
     if study.custom_questions:
@@ -86,13 +91,27 @@ def concept_order(study: Study, persona_id: int) -> list[tuple[str, str]]:
 
 
 async def interview(
-    study: Study, persona: dict, chat: Callable[..., Awaitable[str]]
+    study: Study,
+    persona: dict,
+    chat: Callable[..., Awaitable[str]],
+    image_uri: Optional[str] = None,
 ) -> dict:
+    """``image_uri`` is the study's image as a data URI; it is required when
+    the study has one and shown only with the main questions."""
+    if study.image and not image_uri:
+        raise ValueError("the study has an image but none was given")
     keyed = concept_order(study, persona["id"]) if study.ask_concepts else []
     schema = answer_schema(study, [k for k, _ in sorted(keyed)])
     language_name = "Turkish" if study.language == "tr" else "English"
 
-    async def ask(schema: dict, briefing: dict) -> dict:
+    async def ask(schema: dict, briefing: dict, image: Optional[str] = None) -> dict:
+        text = json.dumps(briefing, ensure_ascii=False)
+        content: Any = text
+        if image:
+            content = [
+                {"type": "image_url", "image_url": {"url": image}},
+                {"type": "text", "text": text},
+            ]
         raw = await chat(
             [
                 {
@@ -102,7 +121,7 @@ async def interview(
                         schema=json.dumps(schema, indent=1, ensure_ascii=False),
                     ),
                 },
-                {"role": "user", "content": json.dumps(briefing, ensure_ascii=False)},
+                {"role": "user", "content": content},
             ],
             json_mode=True,
             purpose="campaign_answer",
@@ -122,7 +141,9 @@ async def interview(
     base_briefing = dict(briefing)
     if keyed:
         briefing["concepts_to_rate"] = [{"key": k, "text": t} for k, t in keyed]
-    answer = await ask(schema, briefing)
+    if study.image:
+        briefing["attached_image"] = "the product's ad, packaging, logo or poster"
+    answer = await ask(schema, briefing, image_uri if study.image else None)
     if study.ask_price and study.candidate_prices:
         intents = await ask(intent_schema(study), base_briefing)
         found = intents.get("intent_at") or (intents.get("price") or {}).get("intent_at")
@@ -186,6 +207,14 @@ def clean_answer(a: dict, study: Study) -> dict:
         if isinstance(ch, str):
             ch = [x.strip() for x in ch.split(",")]
         out["channels"] = [x for x in ch if x in CHANNELS][:3]
+    if study.image:
+        r = a.get("image_reaction") or {}
+        if not isinstance(r, dict):
+            r = {}
+        out["image_reaction"] = {
+            "appeal": _num(r.get("appeal"), 1, 5),
+            "comment": str(r.get("comment", "") or "")[:300],
+        }
     if study.custom_questions:
         cu = a.get("custom") or {}
         out["custom"] = {

@@ -41,6 +41,10 @@ T = {
         "rating": "Ortalama beğeni",
         "preferred": "Tercih eden",
         "channels": "Kanallar",
+        "image": "Görsel testi",
+        "appeal": "Ortalama beğeni (1-5)",
+        "appeal_scores": "Puan dağılımı",
+        "image_comments": "Görsel hakkında yorumlar",
         "segments": "Benimseme segmentine göre",
         "segment_names": {
             "innovator": "Yenilikçi",
@@ -96,6 +100,10 @@ T = {
         "rating": "Average appeal",
         "preferred": "Preferred by",
         "channels": "Channels",
+        "image": "Visual test",
+        "appeal": "Average appeal (1-5)",
+        "appeal_scores": "Score distribution",
+        "image_comments": "Comments on the visual",
         "segments": "By adopter segment",
         "segment_names": {
             "innovator": "Innovator",
@@ -150,6 +158,7 @@ th{color:var(--muted);font-weight:600}.num{text-align:right;font-variant-numeric
 ul{margin:6px 0 0 18px;padding:0}li{margin:3px 0}
 blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--line);background:#fafbfc}
 .pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:#eef3f1;color:var(--accent);margin-left:6px}
+.visual{display:grid;grid-template-columns:minmax(0,260px) 1fr;gap:20px}.visual img{max-width:100%;border:1px solid var(--line);border-radius:8px}@media(max-width:720px){.visual{grid-template-columns:1fr}}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:720px){.grid2{grid-template-columns:1fr}}
 svg text{font:11px system-ui,sans-serif;fill:#5d6670}
 .print{float:right;font:inherit;font-size:13px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--accent);cursor:pointer}
@@ -255,6 +264,7 @@ def render_report(
     answers: list[dict],
     usage: dict,
     partial: Optional[str] = None,
+    image_uri: Optional[str] = None,
 ) -> str:
     lang = study.language
     t = T[lang]
@@ -330,6 +340,18 @@ def render_report(
             rating = f"{c['mean_rating']:.2f}" if c["mean_rating"] is not None else "–"
             h.append(f"<tr><td>{escape(c['text'])}</td><td class='num'>{rating}</td><td class='num'>{pct(c['preferred_share'])}</td></tr>")
         h.append("</table></section>")
+
+    visual = stats.get("image")
+    if visual and visual["n"]:
+        rows = [(f"{s}/5", v, pct(v)) for s, v in sorted(visual["appeal"].items(), reverse=True)]
+        comments = _unique([a["image_reaction"]["comment"] for a in answers if (a.get("image_reaction") or {}).get("comment")])[:6]
+        img = f"<img src='{escape(image_uri)}' alt='{escape(t['image'])}'>" if image_uri else ""
+        h.append(f"<section class='card'><h2>{escape(t['image'])}</h2><div class='visual'><div>{img}</div><div>")
+        h.append(f"<div class='kpi'>{escape(t['appeal'])}<b>{visual['appeal_mean']:.1f}</b></div>")
+        h.append(f"<h3>{escape(t['appeal_scores'])}</h3>{_bar_rows(rows)}</div></div>")
+        if comments:
+            h.append(f"<h3>{escape(t['image_comments'])}</h3><ul>" + "".join(f"<li>{escape(c)}</li>" for c in comments) + "</ul>")
+        h.append("</section>")
 
     h.append("<div class='grid2'>")
     if stats.get("channels"):

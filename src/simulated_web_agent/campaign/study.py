@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
-from typing import Any
+from typing import Any, Optional
+
+from .image import UPLOAD_ID
 
 CHANNELS = [
     "instagram",
@@ -41,6 +43,7 @@ class Study:
     concepts: list[str] = field(default_factory=list)
     ask_channels: bool = True
     custom_questions: list[str] = field(default_factory=list)
+    image: Optional[str] = None  # upload id of an image the panel reacts to
     seed: int = 7
 
     @classmethod
@@ -73,3 +76,8 @@ class Study:
         self.custom_questions = [
             q.strip() for q in self.custom_questions if q and q.strip()
         ][:5]
+        self.image = self.image or None
+        if self.image is not None and not (
+            isinstance(self.image, str) and UPLOAD_ID.fullmatch(self.image)
+        ):
+            raise ValueError("invalid image id")
