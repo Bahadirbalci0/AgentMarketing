@@ -1,0 +1,228 @@
+{
+ "digital": {
+  "label": "TÜİK Girişimlerde BT Kullanımı 2026",
+  "source": "TÜİK, Girişimlerde Bilişim Teknolojileri Kullanım Araştırması 2026 (bulletin of 10 September 2026)",
+  "via": "https://www.cnbce.com/teknoloji/tuik-acikladi-2026da-girisimlerin-internet-kullanim-karnesi-belli-oldu-h36920",
+  "published": "2026-09-10",
+  "retrieved": "2026-12-18",
+  "coverage": "Enterprises with 10 or more employees only. There is no official ICT data for firms with fewer than 10 employees.",
+  "size_classes": [
+   "10-49",
+   "50-249",
+   "250+",
+   "10+"
+  ],
+  "indicators_pct": {
+   "sells_online_web_or_edi_2025": [
+    16.4,
+    18.3,
+    29.7,
+    17.1
+   ],
+   "uses_social_media": [
+    55.0,
+    68.4,
+    86.6,
+    57.7
+   ],
+   "buys_paid_cloud_services": [
+    16.7,
+    33.3,
+    57.0,
+    20.2
+   ],
+   "employs_ict_specialists": [
+    10.8,
+    29.8,
+    73.3,
+    15.2
+   ]
+  }
+ },
+ "notes": [
+  "Sector and size follow the number of enterprises, not their turnover or how likely they are to buy any product.",
+  "There is no firm-by-province table here: provinces are drawn by population share as an approximation (new firms concentrate more in İstanbul).",
+  "Role weights by size class (owner, purchasing, operations) are an assumption, not official data.",
+  "Section S covers S95-S96 (repair, personal services); S94 (membership organisations) is outside the business economy."
+ ],
+ "enterprises": {
+  "label": "Eurostat bd_size 2024 (TÜİK)",
+  "source": "Eurostat, bd_size: Business demography by size class and NACE Rev. 2 activity, Türkiye, number of active enterprises (ENT_NR), all enterprise ages; compiled by TÜİK",
+  "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/bd_size?format=JSON&lang=EN&geo=TR&indic_sbs=ENT_NR&age=TOTAL&time=2024",
+  "dataset_updated": "2026-10-23",
+  "retrieved": "2026-12-18",
+  "reference_year": 2024,
+  "size_classes": [
+   "0",
+   "1-4",
+   "5-9",
+   "10+"
+  ],
+  "size_note": "Number of employees: 0 = owner(s) only, no employees; bd_size does not split 10+ further.",
+  "columns": [
+   "section",
+   "name_tr",
+   "name_en",
+   "0",
+   "1-4",
+   "5-9",
+   "10+"
+  ],
+  "total": 3966943,
+  "rows": [
+   [
+    "B",
+    "Madencilik ve taş ocakçılığı",
+    "Mining and quarrying",
+    1837,
+    2236,
+    641,
+    1497
+   ],
+   [
+    "C",
+    "İmalat",
+    "Manufacturing",
+    162029,
+    214623,
+    42799,
+    58553
+   ],
+   [
+    "D",
+    "Elektrik, gaz, buhar ve iklimlendirme",
+    "Electricity, gas, steam and air conditioning",
+    3450,
+    2437,
+    656,
+    1092
+   ],
+   [
+    "E",
+    "Su temini, atık yönetimi ve iyileştirme",
+    "Water supply, waste management and remediation",
+    2047,
+    2853,
+    511,
+    698
+   ],
+   [
+    "F",
+    "İnşaat",
+    "Construction",
+    100309,
+    142044,
+    29613,
+    35745
+   ],
+   [
+    "G",
+    "Toptan ve perakende ticaret",
+    "Wholesale and retail trade",
+    710719,
+    558915,
+    66702,
+    48762
+   ],
+   [
+    "H",
+    "Ulaştırma ve depolama",
+    "Transportation and storage",
+    328007,
+    239830,
+    17989,
+    16118
+   ],
+   [
+    "I",
+    "Konaklama ve yiyecek hizmetleri",
+    "Accommodation and food services",
+    138241,
+    132160,
+    22193,
+    19616
+   ],
+   [
+    "J",
+    "Bilgi ve iletişim",
+    "Information and communication",
+    34441,
+    23125,
+    3848,
+    4533
+   ],
+   [
+    "K",
+    "Finans ve sigorta",
+    "Finance and insurance",
+    6456,
+    13691,
+    2586,
+    1415
+   ],
+   [
+    "L",
+    "Gayrimenkul",
+    "Real estate",
+    40195,
+    28235,
+    2415,
+    1771
+   ],
+   [
+    "M",
+    "Mesleki, bilimsel ve teknik faaliyetler",
+    "Professional, scientific and technical activities",
+    167995,
+    116423,
+    15937,
+    11960
+   ],
+   [
+    "N",
+    "İdari ve destek hizmetleri",
+    "Administrative and support services",
+    28556,
+    30073,
+    5155,
+    8450
+   ],
+   [
+    "P",
+    "Eğitim",
+    "Education",
+    8965,
+    11584,
+    6049,
+    7875
+   ],
+   [
+    "Q",
+    "İnsan sağlığı ve sosyal hizmetler",
+    "Human health and social work",
+    33058,
+    31350,
+    5097,
+    7368
+   ],
+   [
+    "R",
+    "Kültür, sanat, eğlence ve spor",
+    "Arts, entertainment and recreation",
+    17117,
+    14140,
+    1427,
+    1133
+   ],
+   [
+    "S",
+    "Onarım ve kişisel hizmetler",
+    "Repair and personal services",
+    105050,
+    57500,
+    4417,
+    2631
+   ]
+  ]
+ }
+}

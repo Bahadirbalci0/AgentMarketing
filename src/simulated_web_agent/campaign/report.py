@@ -77,6 +77,20 @@ T = {
             "Yaş, cinsiyet ve il Türkiye nüfusundaki paylara göre dağıtıldı; bu müşterilerinizin dağılımı değil, "
             "bir varsayımdır. Yaş ve il birbirinden bağımsız çekildi."
         ),
+        "customer_type": "Müşteri tipi",
+        "customer_names": {"individuals": "bireyler", "businesses": "işletmeler", "both": "bireyler ve işletmeler"},
+        "split": "{individuals} birey, {businesses} işletme",
+        "individuals": "Bireyler",
+        "businesses": "İşletmeler",
+        "all_sectors": "tüm sektörler",
+        "business_caveat": (
+            "Sektör ve çalışan sayısı Türkiye'deki girişim sayılarına göre dağıtıldı; il, firma verisi olmadığı için "
+            "nüfus payına göre yaklaşık çekildi. Personanın firmadaki rolü (sahip, satın alma, kullanıcı) büyüklüğe göre "
+            "varsayılan ağırlıklarla seçildi. 10'dan az çalışanlı firmalar için resmi dijital kullanım verisi yoktur."
+        ),
+        "business_hints": (
+            "Bu ülke için resmi işletme verisi yok: sektör ve büyüklük dağılımı yalnızca modele verilen ipuçlarından gelir."
+        ),
         "disclaimer": (
             "Bu sonuçlar yapay zekâ personalarından gelir, gerçek müşterilerden değil. "
             "Simüle paneller genellikle gerçek insanlardan daha olumlu ve daha az çeşitli cevap verir: "
@@ -151,6 +165,21 @@ T = {
         "panel_caveat": (
             "Age, gender and province follow national population shares in Turkey; that is an assumption, "
             "not your customers' distribution. Age and province were drawn independently."
+        ),
+        "customer_type": "Customer type",
+        "customer_names": {"individuals": "individuals", "businesses": "businesses", "both": "individuals and businesses"},
+        "split": "{individuals} individuals, {businesses} businesses",
+        "individuals": "Individuals",
+        "businesses": "Businesses",
+        "all_sectors": "all sectors",
+        "business_caveat": (
+            "Sector and number of employees follow the number of enterprises in Turkey; with no firm-by-province data, "
+            "the province follows population shares as an approximation. The persona's role in the firm (owner, "
+            "purchasing, user) uses assumed weights by size. There is no official digital-adoption data for firms "
+            "with fewer than 10 employees."
+        ),
+        "business_hints": (
+            "There is no official business data for this country: the sector and size spread come only from hints given to the model."
         ),
         "disclaimer": (
             "These results come from AI personas, not real customers. Simulated panels are usually "
@@ -289,8 +318,34 @@ def _vw_svg(vw: dict, t: dict, cur: str) -> str:
     return "".join(parts)
 
 
-def _panel_line(spec: dict, t: dict) -> str:
-    """How the panel's demographics were chosen, with sources and the caveat."""
+def _panel_line(spec: dict, t: dict, lang: str) -> str:
+    """How the panel was built: customer type, then the consumer demographics
+    and the business draw, each with its sources and caveat."""
+    kind = spec.get("customer_type", "individuals")
+    head = f"{t['customer_type']}: {t['customer_names'][kind]}"
+    if kind == "both":
+        head += f" ({t['split'].format(**spec['split'])})"
+    out = [f"{head}."]
+    if "age_min" in spec:
+        line = _people_line(spec, t)
+        out.append(f"{t['individuals']}: {line}" if kind == "both" else line)
+    if "business" in spec:
+        out.append(f"{t['businesses']}: {_business_line(spec['business'], t, lang)}")
+    return f"<p class='muted'><b>{escape(t['panel_built'])}:</b> {escape(' '.join(out))}</p>"
+
+
+def _business_line(b: dict, t: dict, lang: str) -> str:
+    if not b["official"]:
+        return t["business_hints"]
+    sectors = ", ".join(tr if lang == "tr" else en for _, tr, en in b["sectors"]) or t["all_sectors"]
+    if b["from_audience"]:
+        sectors += f" ({t['from_audience']})"
+    where = ", ".join(b["cities"]) or t["all_turkey"]
+    sources = "; ".join(f"{s['label']} ({s['reference_date']})" for s in b["sources"])
+    return f"{sectors} · {where}. {t['data']}: {sources}. {t['business_caveat']}"
+
+
+def _people_line(spec: dict, t: dict) -> str:
     parts = {
         "age": f"{spec['age_min']}–{spec['age_max']} {t['ages']}",
         "gender": t["gender_names"][spec["gender"]],
@@ -299,10 +354,7 @@ def _panel_line(spec: dict, t: dict) -> str:
     for key in spec.get("from_audience", []):
         parts[key] += f" ({t['from_audience']})"
     sources = "; ".join(f"{s['label']} ({s['reference_date']})" for s in spec.get("sources", []))
-    return (
-        f"<p class='muted'><b>{escape(t['panel_built'])}:</b> {escape(' · '.join(parts.values()))}. "
-        f"{escape(t['data'])}: {escape(sources)}. {escape(t['panel_caveat'])}</p>"
-    )
+    return f"{' · '.join(parts.values())}. {t['data']}: {sources}. {t['panel_caveat']}"
 
 
 def render_report(
@@ -329,7 +381,7 @@ def render_report(
     h.append(f"<div class='muted'>{escape(t['title'])} · {escape(t['panel'])}: {stats['n']} {t['personas']} · {escape(study.country)}</div>")
     h.append(f"<p class='note'>{escape(t['disclaimer'])}</p>")
     if panel_spec:
-        h.append(_panel_line(panel_spec, t))
+        h.append(_panel_line(panel_spec, t, lang))
     if partial:
         h.append(f"<p class='note warn'>{escape(t['partial'])}</p>")
     if not stats["n"]:

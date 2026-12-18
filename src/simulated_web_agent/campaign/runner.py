@@ -11,7 +11,7 @@ from typing import Any, Awaitable, Callable, Optional
 
 from ..agent import anthropic_provider, gpt
 from ..agent.usage import BudgetExceeded, ledger
-from . import demographics
+from . import business
 from .analysis import analyze
 from .audience import build_panel
 from .image import data_uri
@@ -146,7 +146,7 @@ async def run_study(
     out_dir.mkdir(parents=True, exist_ok=True)
     session = ledger.start_session()
     (out_dir / "study.json").write_text(json.dumps(study.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
-    panel_spec = demographics.resolve(study) if demographics.is_turkey(study.country) else None
+    panel_spec = business.panel_spec(study)
     if panel_spec:
         (out_dir / "panel.json").write_text(json.dumps(panel_spec, ensure_ascii=False, indent=2), encoding="utf-8")
 

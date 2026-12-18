@@ -38,6 +38,8 @@ class SiteTest:
     age_max: Optional[int] = None
     gender: str = "any"
     cities: list[str] = field(default_factory=list)
+    customer_type: str = "individuals"  # individuals | businesses | both
+    sectors: list[str] = field(default_factory=list)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "SiteTest":
@@ -69,7 +71,10 @@ def persona_text(p: dict) -> str:
         ("Name", "name"), ("Age", "age"), ("Gender", "gender"), ("City", "city"),
         ("Occupation", "occupation"), ("Monthly income", "monthly_income"),
         ("Household", "household"), ("Habits", "habits"), ("Media", "media"),
-        ("Spending style", "spending_style"), ("Attitude", "attitude_to_category"),
+        ("Spending style", "spending_style"), ("Company", "company"), ("Sector", "sector"),
+        ("Company size", "company_size"), ("Employees", "employees"), ("Annual revenue", "annual_revenue"),
+        ("Budget", "budget"), ("Budget authority", "budget_authority"), ("Current solution", "current_solution"),
+        ("Pain points", "pain_points"), ("Decision process", "decision_process"), ("Attitude", "attitude_to_category"),
         ("Adopter segment", "segment"),
     ]  # fmt: skip
     return "\n".join(f"{label}: {p[k]}" for label, k in fields if p.get(k) not in (None, ""))
@@ -149,7 +154,7 @@ async def run_site_test(
         product_name=test.url, product_description=test.task, audience=test.audience,
         language=test.language, country=test.country, currency=test.currency,
         personas=test.personas, seed=test.seed, age_min=test.age_min, age_max=test.age_max,
-        gender=test.gender, cities=test.cities,
+        gender=test.gender, cities=test.cities, customer_type=test.customer_type, sectors=test.sectors,
     )  # fmt: skip
     ping({"phase": "personas", "done": 0, "total": test.personas})
     personas = await build_panel(panel_study, chat)

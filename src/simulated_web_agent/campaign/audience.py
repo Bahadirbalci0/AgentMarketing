@@ -6,11 +6,16 @@ majority, 34% late majority, 16% laggards). Language models asked to imagine
 customers tend to invent enthusiasts; fixing the segment mix up front keeps
 the panel closer to a real market, where most people are not eager to try
 something new.
+
+A study's customer_type picks consumer personas (individuals), decision-makers
+in firms (businesses, with their own prompt and slots from business.py) or a
+panel split between the two (both).
 """
 
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import json
 import logging
 import random
@@ -18,7 +23,7 @@ from typing import Awaitable, Callable, Optional
 
 from ..agent import gpt
 from ..agent.usage import BudgetExceeded
-from . import demographics
+from . import business, demographics
 from .study import Study
 
 log = logging.getLogger(__name__)
@@ -59,6 +64,26 @@ Rules:
 
 Return JSON only:
 {{"personas": [{{"slot": <slot number>, "name": str, "age": int, "gender": str, "city": str, "occupation": str, "monthly_income": str, "household": str, "habits": str, "media": str, "spending_style": str, "attitude_to_category": str}}]}}"""
+
+
+BUSINESS_SYSTEM = """You create realistic, distinct business buyers for B2B market research. Each persona is one person who buys or uses products and services for their company.
+
+Rules:
+- Every company must plausibly be a customer described by the target audience, and every persona must match the adopter segment given for its slot.
+- When a slot gives a sector, size class (number of employees), city or role, keep exactly that; invent everything else to fit. "0" employees means the owner works alone.
+- Roles: owner = owner or general manager who decides and pays; purchasing = purchasing, finance or procurement manager who compares offers and needs approval above a spending limit; operations = the person who uses the product or service day to day (operations, logistics, e-commerce, office), who recommends but does not sign.
+- Size shapes everything: firms with under 10 employees are run by the owner, with tight cash flow, little formal process and often few digital tools; firms with 10 or more have more process, several people in the decision and existing contracts.
+- business_context, when given, holds official survey figures on how digital firms of each size are; use them to keep the panel realistic. Firms under 10 employees are not covered, so do not assume they are digital.
+- Be realistic about money: turnover and budgets typical for that sector and size in the country, in the given currency.
+- Be honest about adoption: most firms already have a supplier, a tool or a manual way of doing this, and switching costs time, money and risk. Many would not switch for a small gain.
+- Adopter segments: innovator = seeks new things, accepts risk; early_adopter = opinion leader, tries early if useful; early_majority = deliberate, waits for proof; late_majority = skeptical, price-sensitive, buys when it is the norm; laggard = resists change, buys only when necessary.
+- If the request gives constraints, every persona must satisfy them.
+- Company names are invented but typical for the country; never use a real company's name.
+- Write every text field in {language_name}.
+
+Return JSON only:
+{{"personas": [{{"slot": <slot number>, "name": str, "age": int, "gender": str, "city": str, "occupation": "job title and role in buying", "company": str, "sector": str, "employees": int, "annual_revenue": str, "budget": "what the company spends on this kind of product or service today", "budget_authority": str, "current_solution": "current supplier, tool or manual way", "pain_points": str, "decision_process": "who is involved, how long it takes, what switching needs", "habits": "working day and tools used", "media": "where they hear about suppliers", "attitude_to_category": str}}]}}"""
+SIZE_LABELS = {"0": "0 (owner only)", "10+": "10 or more"}
 
 
 def assign_segments(n: int, seed: int) -> list[str]:
@@ -109,6 +134,46 @@ def _slot_profiles(study: Study) -> list[dict]:
     ]
 
 
+def _business_slots(study: Study) -> list[dict]:
+    """Per-slot company profile. Turkey: sector, size class, province and role
+    drawn from enterprise counts. Elsewhere: size and role hints only."""
+    if not demographics.is_turkey(study.country):
+        return [{"employees": h["size"], "role": h["role"]} for h in business.hints(study.personas, study.seed)]
+    names = business.sections()
+    lang = 0 if study.language == "tr" else 1
+    return [
+        {"sector": names[f["sector"]][lang], "employees": SIZE_LABELS.get(f["size"], f["size"]), "city": f["city"], "role": f["role"]}
+        for f in business.draw(study.personas, business.resolve(study), study.seed)
+    ]
+
+
+async def _mixed_panel(study: Study, chat, on_progress) -> list[dict]:
+    """A "both" panel: individuals and businesses built separately, then
+    joined with business ids following the individuals'."""
+    sizes = business.split(study.personas, "both")
+    done = [0, 0]
+
+    def progress(k: int):
+        def report(d: int, _t: int) -> None:
+            done[k] = d
+            if on_progress:
+                on_progress(sum(done), study.personas)
+
+        return report
+
+    parts = await asyncio.gather(
+        *[
+            build_panel(dataclasses.replace(study, personas=n, customer_type=kind), chat, progress(k))
+            for k, (kind, n) in enumerate(zip(("individuals", "businesses"), sizes))
+            if n
+        ]
+    )
+    if len(parts) == 2:
+        for p in parts[1]:
+            p["id"] += sizes[0]
+    return [p for part in parts for p in part]
+
+
 def _fits(persona: dict, slot: dict) -> bool:
     """A persona for a slot with a drawn age must have exactly that age."""
     if "age" not in slot:
@@ -132,20 +197,25 @@ async def build_panel(
     after ATTEMPTS tries is left out rather than sinking the whole study;
     raises only if no persona at all could be created, or on BudgetExceeded."""
     chat = chat or gpt.async_chat
+    if study.customer_type == "both":
+        return await _mixed_panel(study, chat, on_progress)
+    is_business = study.customer_type == "businesses"
     segments = assign_segments(study.personas, study.seed)
-    slots = _slot_profiles(study)
+    slots = _business_slots(study) if is_business else _slot_profiles(study)
     language_name = "Turkish" if study.language == "tr" else "English"
-    system = SYSTEM.format(language_name=language_name)
+    system = (BUSINESS_SYSTEM if is_business else SYSTEM).format(language_name=language_name)
     batches = [
         list(range(i, min(i + BATCH_SIZE, len(segments))))
         for i in range(0, len(segments), BATCH_SIZE)
     ]
     constraints = {}  # explicit filters outside Turkey, where exact values are not drawn
     if not demographics.is_turkey(study.country):
-        if study.age_min is not None or study.age_max is not None:
+        if not is_business and (study.age_min is not None or study.age_max is not None):
             constraints["age_range"] = [study.age_min, study.age_max]
         if study.cities:
             constraints["cities"] = study.cities
+        if is_business and study.sectors:
+            constraints["sectors"] = [business.sections()[c][1] for c in study.sectors]
     done = 0
     errors: list[str] = []
 
@@ -159,6 +229,8 @@ async def build_panel(
         }
         if constraints:
             request["constraints"] = constraints
+        if is_business and demographics.is_turkey(study.country):
+            request["business_context"] = business.context()
         raw = await chat(
             [
                 {"role": "system", "content": system},
@@ -194,6 +266,10 @@ async def build_panel(
                 p["id"] = i
                 p["segment"] = segments[i]
                 p.update({k: slots[i][k] for k in ("age", "gender", "city") if k in slots[i]})
+                if is_business:
+                    p["customer_type"] = "business"
+                    p.update({k: slots[i][k] for k in ("sector", "role") if k in slots[i]})
+                    p["company_size"] = slots[i]["employees"]
                 personas.append(p)
         done += len(slot_ids)
         if on_progress:

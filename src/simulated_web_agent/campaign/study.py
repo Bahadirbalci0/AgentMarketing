@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Any, Optional
 
-from . import demographics
+from . import business, demographics
 from .image import UPLOAD_ID
 
 CHANNELS = [
@@ -36,6 +36,8 @@ class Study:
     country: str = "Türkiye"
     currency: str = "TRY"
     personas: int = 30
+    customer_type: str = "individuals"  # individuals | businesses | both
+    sectors: list[str] = field(default_factory=list)  # NACE sections, for businesses
     # optional panel filters; for Turkey, demographics are drawn from TÜİK data
     age_min: Optional[int] = None
     age_max: Optional[int] = None
@@ -91,7 +93,8 @@ class Study:
 
 
 def validate_panel_filters(obj) -> None:
-    """Normalise and check age_min, age_max, gender and cities on a Study or SiteTest."""
+    """Normalise and check age_min, age_max, gender, cities, customer_type and
+    sectors on a Study or SiteTest."""
     lo_limit, hi_limit = demographics.AGE_LIMITS
     for name in ("age_min", "age_max"):
         value = getattr(obj, name)
@@ -107,3 +110,4 @@ def validate_panel_filters(obj) -> None:
     cities = obj.cities.split(",") if isinstance(obj.cities, str) else list(obj.cities or [])
     cities = [c.strip() for c in cities if c and c.strip()]
     obj.cities = demographics.canonical_cities(cities) if demographics.is_turkey(obj.country) else cities
+    business.validate(obj)
