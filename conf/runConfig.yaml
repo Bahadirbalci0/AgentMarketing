@@ -31,7 +31,8 @@ example_persona: |
   Personal Style:
   He enjoys a balanced lifestyle that includes cooking, working out, and reading in the evenings to unwind. His routine typically begins in the late morning with work, followed by exercise, and ends with relaxation.
 
-start_url: http://52.91.223.130:7770/
+# Replace with a page you own or have permission to test.
+start_url: https://example.com/
 
 max_steps: 50
 

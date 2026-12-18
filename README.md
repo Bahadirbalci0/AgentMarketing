@@ -1,117 +1,126 @@
 # AgentMarketing
 
-**Test your website with AI personas before real users see it.**
+**Test your idea, campaign or website with a panel of AI customers, before you spend money on real ones.**
 
-AgentMarketing spawns a crowd of simulated users, each with their own background, budget and habits, and lets them use your site in a real browser. They try to complete a task, think out loud while they do it, and fill in a usability survey at the end. You find out where people get stuck before you spend money on real traffic.
+[Türkçe](README.tr.md)
 
-> Status: early development. The core simulation works; the features under [Roadmap](#roadmap) are being built.
+AgentMarketing is a free, open-source app that runs on your computer. Describe what you want to launch and who it is for; a panel of AI personas, each with their own age, income, habits and attitude, tells you what they think. You get a report in Turkish or English.
 
-## How it works
+- **Campaign and idea test.** Which price range is acceptable? Which month should you launch? Which slogan or offer works best? Which channels reach your audience? What stops people from buying? Add your own questions too.
+- **Site and landing page test.** Personas open your page in a real browser and try to complete a task (sign up, buy, find the price). You see who completed it, where they got stuck and what confused them.
 
-1. **Personas.** You describe your audience (age, gender, shopping habits, or any field you like, each with weights). AgentMarketing generates diverse personas from it.
-2. **Browsing.** Each persona opens your site in Chromium (Playwright) and works toward the goal you set, such as "find the cheapest jacket and go to checkout". Personas run in parallel.
-3. **Human-like reasoning.** Every agent keeps a memory and loops through perceive → plan → act → reflect, so its behaviour follows its persona rather than a script.
-4. **Survey.** When the session ends, each persona answers your questionnaire (for example, the System Usability Scale).
-5. **Results.** Logs, action traces, screenshots and survey answers are written to `runs/<timestamp>`.
+> **Read the results as a first screen, not as the truth.** The answers come from AI personas, not real customers. Simulated panels tend to be more positive and less varied than real people. Use AgentMarketing to drop weak ideas early and cheaply and to decide what to test with real customers.
 
-## Cost tracking
+## How it compares
 
-Every model call is counted by purpose (perceive, plan, act, reflect, memory importance, survey, ...). Each session writes `runs/<timestamp>/usage.json`, and batch runs also write `runs/usage_total.json`: calls, input, cached and output tokens, and cost in dollars where the model's price is known.
+| | Hosted synthetic research tools | AgentMarketing |
+|---|---|---|
+| Price | Monthly or yearly plans, from about $10/month up to $12,500/year | Free; you pay only Claude API usage |
+| Where data goes | The vendor's servers | Stays on your computer; only prompts go to the Claude API |
+| Language | Mostly English | Turkish and English |
+| Source | Closed | Open (MIT) |
 
-What has been done to cut cost per run:
+## Get started
 
-- Background reflection runs once per step, not in a loop that keeps calling the model while the agent waits for pages to load. It also stops when the session ends.
-- Memory importance is scored in batches of 20 memories per call instead of one call per memory.
-- System prompts are marked for prompt caching on Anthropic and Bedrock, so repeated prompts are billed at the cached rate once they are long enough for the model's caching minimum.
-- The action step no longer sends the clickable element list three times.
-- Optional compact page format (`observation_format: "compact"` in `conf/base.yaml`): pages are sent as a lossless outline instead of HTML. Every element id, text and input value is kept; on the pages measured so far it uses 30-45% fewer tokens. It is off by default until it has been compared with HTML on real runs.
-
-## Roadmap
-
-- [ ] **Lower cost per run**: measure the changes above on real runs, send each page once per step instead of three times, compress repeated page sections, move to current, cheaper models
-- [ ] **Budget limit**: a hard spending cap per run, and a cost estimate before you start
-- [ ] **Personas from real data**: build personas from Google Analytics exports, survey or CRM CSVs, with personal data removed on your machine before anything reaches a model
-- [ ] **A/B testing**: run the same personas on two versions of a page and compare completion rate, steps and survey scores
-- [ ] **Local models**: run fully offline with Ollama or vLLM
-
-## Installation
-
-Requires Python and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and a Claude API key.
 
 ```bash
 git clone https://github.com/Bahadirbalci0/AgentMarketing.git
 cd AgentMarketing
-uv sync
+uv run agentmarketing
+```
+
+The app opens in your browser at `http://127.0.0.1:8765`. Go to **Settings**, paste your Claude API key and save. That is all: no AWS or OpenAI account is needed.
+
+**Getting a Claude API key:** create an account at [platform.claude.com](https://platform.claude.com), add a small amount of credit, and create a key under *API Keys*. A Claude Pro or Max subscription does not include API access; the API is billed separately, by usage.
+
+**For site tests**, install the browser once:
+
+```bash
 uv run playwright install chromium
 ```
 
-Set the key for the model provider you use (`llm_provider` in `conf/base.yaml`: `anthropic`, `openai` or `aws`):
+The first run also downloads a small embedding model (about 220 MB) that runs locally.
 
-```bash
-export ANTHROPIC_API_KEY=sk-ant-...
-# or OPENAI_API_KEY, or AWS_ACCESS_KEY_ID + AWS_SECRET_ACCESS_KEY
-```
+## What it costs
 
-To watch the browser instead of running headless:
+You pay Anthropic for the model calls; AgentMarketing itself is free. The app shows an estimate before every run, stops at the spending limit you set, and prints the actual cost in every report.
 
-```bash
-export HEADLESS=false
-```
-
-## Quick start
-
-### One agent
-
-```bash
-uv run -m src.simulated_web_agent.main --intent "Buy a jacket" --start-url "https://your-site.example" --max-steps 20
-```
-
-See `uv run -m src.simulated_web_agent.main --help` for all options.
-
-### Many agents
-
-Edit `conf/runConfig.yaml`, then:
-
-```bash
-uv run -m src.simulated_web_agent.main.run
-```
-
-| Field | What it does |
+| Test | Estimated cost |
 |---|---|
-| `total_personas` | How many simulated users to create |
-| `concurrency` | How many run at the same time |
-| `demographics` | Weighted categories personas are sampled from |
-| `general_intent` | The task every persona tries to complete |
-| `example_persona` | A template that generated personas follow |
-| `start_url` | Where each session starts |
-| `max_steps` | Maximum actions per persona |
-| `questionnaire` | The survey each persona answers at the end |
+| Campaign test, 40 personas | about $0.04–0.15 |
+| Campaign test, 200 personas | about $0.09–0.35 |
+| Site test, 3 personas × 15 steps | about $0.65–3.30 |
 
-### Setup UI
+These are estimates from token counts, not yet measured on many real runs. The real cost of each run is in its report and in `usage.json`.
 
-A web wizard to configure runs without editing YAML:
+How cost is kept low:
+
+- Routine work (describing a page, answering a survey) runs on Claude Haiku 5.5 with low thinking effort; only planning and the final summary use Claude Sonnet 5.5.
+- System prompts are cached, so repeated instructions are billed at a fraction of the input price.
+- Campaign tests ask each persona everything in one call.
+- Site tests reflect once per step instead of continuously, score memories in batches, and can send pages in a compact, lossless format (`observation_format: "compact"` in `conf/base.yaml`, 30–45% fewer page tokens).
+- Embeddings are computed locally, for free.
+
+## What is in a campaign report
+
+- Purchase interest and a yes / maybe / no split, overall and by adopter segment (innovators to laggards)
+- Van Westendorp price sensitivity: acceptable price range, optimal and indifference points
+- Purchase intent and a revenue index at your candidate prices
+- Best months to launch or run the campaign
+- Concept / message comparison (shown to each persona in random order)
+- Channels, reasons not to buy, what would convince people, quotes, answers to your own questions
+- A short summary with recommendations, written from the numbers above
+
+The panel is built with a realistic mix of adopter segments (most people are not early adopters), which counters the tendency of AI personas to be enthusiastic.
+
+## For developers
+
+Everything the app does is also available from Python:
+
+```python
+import asyncio
+from simulated_web_agent.campaign import Study, run_study
+
+study = Study(
+    product_name="Coffee subscription",
+    product_description="Freshly roasted local coffee delivered monthly.",
+    audience="Remote office workers aged 25-40 in Istanbul",
+    language="en",
+    personas=40,
+    candidate_prices=[149, 199, 249],
+)
+result = asyncio.run(run_study(study))
+print(result["report"])
+```
+
+Site tests can also be run from the command line (`uv run -m src.simulated_web_agent.main --help`) or in batches (`conf/runConfig.yaml`, `uv run -m src.simulated_web_agent.main.run`). Settings such as provider (`anthropic`, `openai` or `aws`), spending limit and page format are in `conf/base.yaml`.
+
+Run the tests (no API key needed):
 
 ```bash
-uv run -m src.simulated_web_agent.main.app
-cd experiment-ui
-npm install
-npm run dev
+uv run pytest
 ```
+
+## Roadmap
+
+- [x] Run on a Claude API key alone, with local embeddings
+- [x] Spending limit and cost estimate before each run
+- [x] Campaign and idea testing: price, timing, concepts, channels, custom questions
+- [x] Local web app in Turkish and English
+- [ ] Measure cost and quality on real runs and publish the results
+- [ ] Personas from real data: Google Analytics exports, survey or CRM files, with personal data removed on your machine
+- [ ] A/B testing of two pages with the same personas
+- [ ] Local models (Ollama, vLLM) for fully offline use
 
 ## Use it responsibly
 
-Run agents against sites you own or have permission to test. Automated traffic against other people's sites can break their terms of service.
-
-Simulated users are not real users. Use AgentMarketing to catch problems early and cheaply, then confirm with real people.
+Run site tests only on pages you own or have permission to test. Do not present simulated answers as real customer research.
 
 ## Contributing
 
-Issues and pull requests are welcome. If you plan a larger change, open an issue first so we can agree on the approach.
+Issues and pull requests are welcome. For larger changes, open an issue first so we can agree on the approach.
 
 ## License
 
-[MIT](LICENSE)
-
----
-
-Built on [UXAgent](https://github.com/neuhai/UXAgent) (Lu et al., 2025, [arXiv:2504.09407](https://arxiv.org/abs/2504.09407)).
+[MIT](LICENSE). The site-testing engine is built on [UXAgent](https://github.com/neuhai/UXAgent) (Lu et al., 2025, [arXiv:2504.09407](https://arxiv.org/abs/2504.09407)).

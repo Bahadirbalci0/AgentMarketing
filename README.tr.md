@@ -1,0 +1,75 @@
+# AgentMarketing
+
+**Fikrini, kampanyanı ya da siteni gerçek müşterilere para harcamadan önce yapay zekâ müşteri paneliyle test et.**
+
+[English](README.md)
+
+AgentMarketing, kendi bilgisayarında çalışan ücretsiz ve açık kaynak bir uygulama. Ne çıkarmak istediğini ve kimin için olduğunu anlatırsın; her birinin kendi yaşı, geliri, alışkanlıkları ve tutumu olan yapay zekâ personalarından oluşan bir panel ne düşündüğünü söyler. Sonunda Türkçe ya da İngilizce bir rapor alırsın.
+
+- **Kampanya ve fikir testi.** Hangi fiyat aralığı kabul edilebilir? Hangi ayda çıkmak mantıklı? Hangi slogan ya da teklif daha iyi çalışır? Hedef kitlene hangi kanallardan ulaşılır? İnsanları satın almaktan ne alıkoyuyor? Kendi sorularını da ekleyebilirsin.
+- **Site ve tanıtım sayfası testi.** Personalar sayfanı gerçek bir tarayıcıda açar ve bir görevi yapmaya çalışır (kayıt olmak, satın almak, fiyatı bulmak). Kimin başardığını, nerede takıldıklarını ve neyin kafalarını karıştırdığını görürsün.
+
+> **Sonuçları ilk eleme olarak oku, kesin gerçek olarak değil.** Cevaplar gerçek müşterilerden değil, yapay zekâ personalarından gelir. Simüle paneller genellikle gerçek insanlardan daha olumlu ve daha az çeşitli cevap verir. AgentMarketing'i zayıf fikirleri erken ve ucuza elemek ve gerçek müşterilerle neyi test edeceğine karar vermek için kullan.
+
+## Benzerleriyle karşılaştırma
+
+| | Barındırılan sentetik araştırma araçları | AgentMarketing |
+|---|---|---|
+| Fiyat | Aylık ya da yıllık paketler, yaklaşık 10 $/ay ile 12.500 $/yıl arası | Ücretsiz; sadece Claude API kullanımını ödersin |
+| Veri nerede | Sağlayıcının sunucularında | Senin bilgisayarında; sadece prompt'lar Claude API'ye gider |
+| Dil | Çoğunlukla İngilizce | Türkçe ve İngilizce |
+| Kaynak kodu | Kapalı | Açık (MIT) |
+
+## Başlarken
+
+[uv](https://docs.astral.sh/uv/getting-started/installation/) ve bir Claude API anahtarı gerekiyor.
+
+```bash
+git clone https://github.com/Bahadirbalci0/AgentMarketing.git
+cd AgentMarketing
+uv run agentmarketing
+```
+
+Uygulama tarayıcında `http://127.0.0.1:8765` adresinde açılır. **Ayarlar**'a git, Claude API anahtarını yapıştır ve kaydet. Hepsi bu kadar: AWS ya da OpenAI hesabı gerekmez.
+
+**Claude API anahtarı almak için:** [platform.claude.com](https://platform.claude.com) adresinde hesap aç, küçük bir kredi yükle ve *API Keys* bölümünden bir anahtar oluştur. Claude Pro ya da Max aboneliği API erişimi içermez; API ayrı ve kullanıma göre ücretlendirilir.
+
+**Site testi için** tarayıcıyı bir kez kur:
+
+```bash
+uv run playwright install chromium
+```
+
+İlk çalıştırmada bilgisayarda çalışan küçük bir embedding modeli de (yaklaşık 220 MB) indirilir.
+
+## Maliyet
+
+Model çağrıları için Anthropic'e ödeme yaparsın; AgentMarketing'in kendisi ücretsiz. Uygulama her testten önce tahmini maliyeti gösterir, belirlediğin harcama limitinde durur ve gerçek maliyeti her raporda yazar.
+
+| Test | Tahmini maliyet |
+|---|---|
+| Kampanya testi, 40 persona | yaklaşık 0,04–0,15 $ |
+| Kampanya testi, 200 persona | yaklaşık 0,09–0,35 $ |
+| Site testi, 3 persona × 15 adım | yaklaşık 0,65–3,30 $ |
+
+Bunlar token sayılarından yapılmış tahminler, henüz çok sayıda gerçek çalıştırmayla ölçülmedi. Her testin gerçek maliyeti raporunda ve `usage.json` dosyasında yazar.
+
+## Kampanya raporunda neler var
+
+- Satın alma ilgisi ve evet / belki / hayır dağılımı, genel ve benimseme segmentine göre (yenilikçilerden geride kalanlara)
+- Van Westendorp fiyat duyarlılığı: kabul edilebilir fiyat aralığı, optimal fiyat ve kayıtsızlık noktası
+- Aday fiyatlarında satın alma niyeti ve gelir endeksi
+- Ürünü çıkarmak ya da kampanya yapmak için en uygun aylar
+- Konsept / mesaj karşılaştırması (her personaya farklı sırayla gösterilir)
+- Kanallar, satın almama sebepleri, ikna edecek şeyler, personalardan sözler, kendi sorularına cevaplar
+- Bu rakamlardan yazılmış kısa bir özet ve öneriler
+
+Panel gerçekçi bir benimseme segmenti karışımıyla kurulur (çoğu insan erken benimseyen değildir). Bu, yapay zekâ personalarının fazla hevesli olma eğilimini dengeler.
+
+## Sorumlu kullanım
+
+Site testini sadece sana ait ya da test etme iznin olan sayfalarda çalıştır. Simüle cevapları gerçek müşteri araştırması gibi sunma.
+
+## Lisans
+
+[MIT](LICENSE). Site testi motoru [UXAgent](https://github.com/neuhai/UXAgent) üzerine kurulmuştur (Lu et al., 2025, [arXiv:2504.09407](https://arxiv.org/abs/2504.09407)).
