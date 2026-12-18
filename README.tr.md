@@ -72,6 +72,25 @@ Panel gerçekçi bir benimseme segmenti karışımıyla kurulur (çoğu insan er
 
 Şablonlar (yeni ürün fikri, fiyat belirleme, kampanya zamanlaması, isim veya slogan testi) doğru soruları hazır seçer. Testten sonra istediğin personayla sohbet edip ek sorular sorabilirsin.
 
+## Ne kadar doğru?
+
+Paneli, personaların hiç görmediği resmi anket sonuçlarıyla karşılaştırıyoruz. `benchmarks/eurostat.py` paneli bir testteki gibi kurar ve her personaya Eurostat hanehalkı bilişim anketinden beş soru sorar (16–74 yaş, 2026). Personalara hiçbir anket rakamı verilmez, sadece kim oldukları anlatılır. Aşağıdaki sonuçlar olasılıkla cevap (persona bir ihtimal söyler, kod evet/hayır çeker), Claude Haiku 5.5, iki ölçüm (seed 7 ve 11), Türkiye için 200, diğer ülkeler için 100'er personayla alındı; bir ölçüm yaklaşık $0.23 tutar.
+
+| Şunu yapanların oranı | Türkiye panel | Türkiye resmi | Almanya panel | Almanya resmi |
+|---|---|---|---|---|
+| internetten alışveriş (12 ay) | %58–61 | %56,0 | %69–71 | %81,5 |
+| internet bankacılığı (3 ay) | %69–70 | %69,2 | %74–79 | %73,9 |
+| sosyal medya (3 ay) | %75–76 | %82,8 | %49–61 | %62,7 |
+| internetten satış (3 ay) | %13–16 | %10,5 | %17–18 | %27,8 |
+| üretken yapay zekâ (3 ay) | %34–36 | %34,3 | %31–33 | %41,9 |
+
+- Tüm gruplarda (cinsiyet, yaş) ve dört ülkede (Türkiye, Almanya, Fransa, İtalya) ortalama mutlak hata yaklaşık 9–11 puan; buna hiç ayar yapmadığımız dört soru da dahil.
+- Ülke genelinde Türkiye ve İtalya yakın; Almanya ve Fransa birkaç soruda düşük çıkıyor.
+- Zayıf nokta yaş grupları: panel 65–74 yaş Türklerin internet kullanımını abartıyor (%9,6'ya karşı %22–28), yaşlı Alman ve Fransızlarınkini ise düşük gösteriyor. Alt grup rakamlarını kesin değer olarak değil, yön olarak okuyun.
+- Doğrudan evet/hayır yerine ihtimal sormak, ayar yapılmayan sorulardaki hatayı 13,5'ten 9,5 puana indirdi ve cinsiyet farkının yönünü düzeltti. Personalara kodla eğitim, yerleşim ve çalışma durumu eklemek sonuçları kötüleştirdi (her ülke daha düşük çıktı), bu yüzden kullanılmıyor.
+
+Kendin çalıştır: `python -m benchmarks.eurostat --mode probability --n-tr 200 --n 100` (API anahtarını kullanır).
+
 ## Sorumlu kullanım
 
 Site testini sadece sana ait ya da test etme iznin olan sayfalarda çalıştır. Simüle cevapları gerçek müşteri araştırması gibi sunma.

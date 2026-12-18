@@ -108,6 +108,25 @@ Run the tests (no API key needed):
 uv run pytest
 ```
 
+## How accurate is it?
+
+We check the panel against official survey results that the personas never see. `benchmarks/eurostat.py` builds panels the way a study does and asks every persona five questions from the Eurostat ICT household survey (people aged 16–74, 2026). Personas get no survey figures: only who they are. Results below use probability answers (each persona gives a likelihood, the code draws yes or no), Claude Haiku 5.5, two runs (seeds 7 and 11), 200 personas for Turkey and 100 for each other country; one run costs about $0.23.
+
+| Share of people who… | Turkey panel | Turkey official | Germany panel | Germany official |
+|---|---|---|---|---|
+| bought something online (12 months) | 58–61% | 56.0% | 69–71% | 81.5% |
+| used internet banking (3 months) | 69–70% | 69.2% | 74–79% | 73.9% |
+| used social networks (3 months) | 75–76% | 82.8% | 49–61% | 62.7% |
+| sold something online (3 months) | 13–16% | 10.5% | 17–18% | 27.8% |
+| used generative AI (3 months) | 34–36% | 34.3% | 31–33% | 41.9% |
+
+- Mean absolute error over all groups (sex, age bands) and four countries (Turkey, Germany, France, Italy): about 9–11 points, also on the four questions we never tuned on.
+- Country totals are close for Turkey and Italy; Germany and France come out too low on several questions.
+- Age groups are the weak spot: the panel overstates online activity of Turkish 65–74 year olds (22–28% against 9.6%) and understates it for older Germans and French people. Read subgroup numbers as direction, not as exact figures.
+- Asking for a likelihood instead of a direct yes/no cut the error on held-out questions from 13.5 to 9.5 points and fixed the sign of the gender gap. Adding code-drawn education, settlement type and employment to personas made results worse (every country came out lower), so it is not used.
+
+Run it yourself: `python -m benchmarks.eurostat --mode probability --n-tr 200 --n 100` (uses your API key).
+
 ## Roadmap
 
 - [x] Run on a Claude API key alone, with local embeddings
@@ -115,7 +134,7 @@ uv run pytest
 - [x] Campaign and idea testing: price, timing, concepts, channels, custom questions
 - [x] Local web app in Turkish and English
 - [x] Panel demographics from TÜİK data, visual test, persona chat, templates, PDF export
-- [ ] Measure cost and quality on real runs and publish the results
+- [x] Measure accuracy against official survey results (Eurostat, Turkey and three EU countries)
 - [ ] Personas from real data: Google Analytics exports, survey or CRM files, with personal data removed on your machine
 - [ ] A/B testing of two pages with the same personas
 - [ ] Local models (Ollama, vLLM) for fully offline use

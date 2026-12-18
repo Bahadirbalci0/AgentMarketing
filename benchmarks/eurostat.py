@@ -516,7 +516,7 @@ def main() -> None:
     parser.add_argument("--n-tr", type=int, default=100)
     parser.add_argument("--n", type=int, default=60)
     parser.add_argument("--seed", type=int, default=7)
-    parser.add_argument("--mode", choices=list(TASK), default="direct")
+    parser.add_argument("--mode", choices=list(TASK), default="probability")
     parser.add_argument("--budget", type=float, default=1.5)
     parser.add_argument("--refresh-official", action="store_true",
                         help="fetch the official figures from the Eurostat API into the snapshot and exit")
