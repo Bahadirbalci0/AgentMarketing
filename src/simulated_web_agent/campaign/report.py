@@ -60,6 +60,16 @@ T = {
         "calls": "model çağrısı",
         "partial": "Harcama limitine ulaşıldı; rapor toplanan cevaplardan üretildi.",
         "not_enough": "Yeterli geçerli cevap yok.",
+        "panel_built": "Panel nasıl kuruldu",
+        "ages": "yaş",
+        "gender_names": {"any": "kadın ve erkek", "female": "kadın", "male": "erkek"},
+        "all_turkey": "tüm Türkiye",
+        "from_audience": "hedef kitle metninden",
+        "data": "Veri",
+        "panel_caveat": (
+            "Yaş, cinsiyet ve il Türkiye nüfusundaki paylara göre dağıtıldı; bu müşterilerinizin dağılımı değil, "
+            "bir varsayımdır. Yaş ve il birbirinden bağımsız çekildi."
+        ),
         "disclaimer": (
             "Bu sonuçlar yapay zekâ personalarından gelir, gerçek müşterilerden değil. "
             "Simüle paneller genellikle gerçek insanlardan daha olumlu ve daha az çeşitli cevap verir: "
@@ -119,6 +129,16 @@ T = {
         "calls": "model calls",
         "partial": "The spending limit was reached; the report uses the answers collected so far.",
         "not_enough": "Not enough valid answers.",
+        "panel_built": "How the panel was built",
+        "ages": "years",
+        "gender_names": {"any": "women and men", "female": "women", "male": "men"},
+        "all_turkey": "all of Turkey",
+        "from_audience": "from the audience text",
+        "data": "Data",
+        "panel_caveat": (
+            "Age, gender and province follow national population shares in Turkey; that is an assumption, "
+            "not your customers' distribution. Age and province were drawn independently."
+        ),
         "disclaimer": (
             "These results come from AI personas, not real customers. Simulated panels are usually "
             "more positive and less varied than real people: read purchase intent as an upper bound. "
@@ -256,6 +276,22 @@ def _vw_svg(vw: dict, t: dict, cur: str) -> str:
     return "".join(parts)
 
 
+def _panel_line(spec: dict, t: dict) -> str:
+    """How the panel's demographics were chosen, with sources and the caveat."""
+    parts = {
+        "age": f"{spec['age_min']}–{spec['age_max']} {t['ages']}",
+        "gender": t["gender_names"][spec["gender"]],
+        "cities": ", ".join(spec["cities"]) or t["all_turkey"],
+    }
+    for key in spec.get("from_audience", []):
+        parts[key] += f" ({t['from_audience']})"
+    sources = "; ".join(f"{s['label']} ({s['reference_date']})" for s in spec.get("sources", []))
+    return (
+        f"<p class='muted'><b>{escape(t['panel_built'])}:</b> {escape(' · '.join(parts.values()))}. "
+        f"{escape(t['data'])}: {escape(sources)}. {escape(t['panel_caveat'])}</p>"
+    )
+
+
 def render_report(
     study: Study,
     stats: dict[str, Any],
@@ -265,6 +301,7 @@ def render_report(
     usage: dict,
     partial: Optional[str] = None,
     image_uri: Optional[str] = None,
+    panel_spec: Optional[dict] = None,
 ) -> str:
     lang = study.language
     t = T[lang]
@@ -278,6 +315,8 @@ def render_report(
     h.append(f"<h1>{escape(study.product_name)}</h1>")
     h.append(f"<div class='muted'>{escape(t['title'])} · {escape(t['panel'])}: {stats['n']} {t['personas']} · {escape(study.country)}</div>")
     h.append(f"<p class='note'>{escape(t['disclaimer'])}</p>")
+    if panel_spec:
+        h.append(_panel_line(panel_spec, t))
     if partial:
         h.append(f"<p class='note warn'>{escape(t['partial'])}</p>")
     if not stats["n"]:

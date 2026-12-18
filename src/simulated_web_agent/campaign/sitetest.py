@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from html import escape
 from pathlib import Path
@@ -20,7 +20,7 @@ from ..agent.usage import BudgetExceeded, ledger
 from .audience import build_panel
 from .pricing import cost_factors
 from .report import CSS, _unique, print_button
-from .study import Study
+from .study import Study, validate_panel_filters
 
 
 @dataclass
@@ -34,6 +34,10 @@ class SiteTest:
     country: str = "Türkiye"
     currency: str = "TRY"
     seed: int = 7
+    age_min: Optional[int] = None
+    age_max: Optional[int] = None
+    gender: str = "any"
+    cities: list[str] = field(default_factory=list)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "SiteTest":
@@ -46,6 +50,7 @@ class SiteTest:
             raise ValueError("language must be 'tr' or 'en'")
         t.personas = max(1, min(int(t.personas), 10))
         t.max_steps = max(3, min(int(t.max_steps), 40))
+        validate_panel_filters(t)
         return t
 
 
@@ -143,7 +148,8 @@ async def run_site_test(
     panel_study = Study(
         product_name=test.url, product_description=test.task, audience=test.audience,
         language=test.language, country=test.country, currency=test.currency,
-        personas=test.personas, seed=test.seed,
+        personas=test.personas, seed=test.seed, age_min=test.age_min, age_max=test.age_max,
+        gender=test.gender, cities=test.cities,
     )  # fmt: skip
     ping({"phase": "personas", "done": 0, "total": test.personas})
     personas = await build_panel(panel_study, chat)

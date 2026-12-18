@@ -18,6 +18,7 @@ from typing import Awaitable, Callable, Optional
 
 from ..agent import gpt
 from ..agent.usage import BudgetExceeded
+from . import demographics
 from .study import Study
 
 log = logging.getLogger(__name__)
@@ -38,6 +39,10 @@ ATTEMPTS = 2  # a batch that fails or skips slots is asked once more for those s
 AGE_BANDS = ["younger", "middle", "older"]
 INCOME_BANDS = ["lower", "middle", "higher"]
 GENDERS = ["woman", "man"]
+GENDER_LABELS = {
+    "tr": {"female": "Kadın", "male": "Erkek"},
+    "en": {"female": "Woman", "male": "Man"},
+}
 
 SYSTEM = """You create realistic, distinct consumer personas for market research.
 
@@ -46,7 +51,9 @@ Rules:
 - Make them concretely different: age, gender, city, job, income, household, daily habits, media use, spending style.
 - Be realistic about money: incomes and budgets typical for the country, in the given currency.
 - Adopter segments: innovator = seeks new things, accepts risk; early_adopter = opinion leader, tries early if useful; early_majority = deliberate, waits for proof; late_majority = skeptical, price-sensitive, buys when it is the norm; laggard = resists change, buys only when necessary.
-- Follow each slot's profile hints: age_band is where the person sits in the audience's age range (younger, middle or older third); income_band is their income relative to this audience (lower, middle or higher third); gender_hint is their gender unless the audience itself specifies a gender.
+- When a slot gives an exact age, gender or city, the persona must have exactly that age, gender and city.
+- If the request gives constraints, every persona must satisfy them.
+- Otherwise follow each slot's profile hints: age_band is where the person sits in the audience's age range (younger, middle or older third); income_band is their income relative to this audience (lower, middle or higher third); gender_hint is their gender unless the audience itself specifies a gender.
 - Do not make everyone interested in the product. Many real people in an audience would not buy.
 - Write every text field in {language_name}.
 
@@ -84,6 +91,38 @@ def profile_hints(n: int, seed: int) -> list[dict[str, str]]:
     ]
 
 
+def _slot_profiles(study: Study) -> list[dict]:
+    """Per-slot profile. Turkey: exact age, gender and city drawn from TÜİK
+    data plus an income hint. Elsewhere: the spread hints, with an explicit
+    gender filter applied to every slot."""
+    hints = profile_hints(study.personas, study.seed)
+    if not demographics.is_turkey(study.country):
+        if study.gender != "any":
+            gender_hint = "woman" if study.gender == "female" else "man"
+            hints = [{**h, "gender_hint": gender_hint} for h in hints]
+        return hints
+    labels = GENDER_LABELS[study.language]
+    people = demographics.draw(study.personas, demographics.resolve(study), study.seed)
+    return [
+        {"age": p["age"], "gender": labels[p["gender"]], "city": p["city"], "income_band": h["income_band"]}
+        for p, h in zip(people, hints)
+    ]
+
+
+def _fits(persona: dict, slot: dict) -> bool:
+    """A persona for a slot with a drawn age must have exactly that age."""
+    if "age" not in slot:
+        return True
+    try:
+        age = int(str(persona.get("age")).strip())
+    except ValueError:
+        return False
+    if age != slot["age"]:
+        return False
+    persona["age"] = age
+    return True
+
+
 async def build_panel(
     study: Study,
     chat: Callable[..., Awaitable[str]] = None,
@@ -94,13 +133,19 @@ async def build_panel(
     raises only if no persona at all could be created, or on BudgetExceeded."""
     chat = chat or gpt.async_chat
     segments = assign_segments(study.personas, study.seed)
-    hints = profile_hints(study.personas, study.seed)
+    slots = _slot_profiles(study)
     language_name = "Turkish" if study.language == "tr" else "English"
     system = SYSTEM.format(language_name=language_name)
     batches = [
         list(range(i, min(i + BATCH_SIZE, len(segments))))
         for i in range(0, len(segments), BATCH_SIZE)
     ]
+    constraints = {}  # explicit filters outside Turkey, where exact values are not drawn
+    if not demographics.is_turkey(study.country):
+        if study.age_min is not None or study.age_max is not None:
+            constraints["age_range"] = [study.age_min, study.age_max]
+        if study.cities:
+            constraints["cities"] = study.cities
     done = 0
     errors: list[str] = []
 
@@ -110,8 +155,10 @@ async def build_panel(
             "country": study.country,
             "currency": study.currency,
             "product_category": study.category or study.product_name,
-            "slots": [{"slot": i, "adopter_segment": segments[i], **hints[i]} for i in slot_ids],
+            "slots": [{"slot": i, "adopter_segment": segments[i], **slots[i]} for i in slot_ids],
         }
+        if constraints:
+            request["constraints"] = constraints
         raw = await chat(
             [
                 {"role": "system", "content": system},
@@ -122,7 +169,7 @@ async def build_panel(
         )
         found = {}
         for p in json.loads(raw).get("personas", []):
-            if isinstance(p, dict) and p.get("slot") in slot_ids and p.get("name"):
+            if isinstance(p, dict) and p.get("slot") in slot_ids and p.get("name") and _fits(p, slots[p["slot"]]):
                 found[p["slot"]] = p
         return found
 
@@ -146,6 +193,7 @@ async def build_panel(
                 p = found[i]
                 p["id"] = i
                 p["segment"] = segments[i]
+                p.update({k: slots[i][k] for k in ("age", "gender", "city") if k in slots[i]})
                 personas.append(p)
         done += len(slot_ids)
         if on_progress:
