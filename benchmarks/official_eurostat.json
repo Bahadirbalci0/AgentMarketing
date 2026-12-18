@@ -1,0 +1,476 @@
+{
+ "source": "Eurostat dissemination API, ICT usage in households and by individuals (CC BY 4.0)",
+ "retrieved": "2026-12-18",
+ "unit": "PC_IND: percentage of all individuals in the group (aged 16-74), internet users or not",
+ "indicators": {
+  "I_BLT12": {
+   "dataset": "isoc_ec_ib20",
+   "label": "Last online purchase: in the 12 months",
+   "source_url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/isoc_ec_ib20?format=JSON&unit=PC_IND&indic_is=I_BLT12&sinceTimePeriod=2024&geo=TR&geo=DE&geo=FR&geo=IT&ind_type=IND_TOTAL&ind_type=M_Y16_74&ind_type=F_Y16_74&ind_type=Y16_24&ind_type=Y25_34&ind_type=Y35_44&ind_type=Y45_54&ind_type=Y55_64&ind_type=Y65_74&ind_type=I0_2&ind_type=I3_4&ind_type=I5_8&ind_type=IND_DEG1&ind_type=IND_DEG2&ind_type=IND_DEG3",
+   "countries": {
+    "DE": {
+     "year": 2026,
+     "values": {
+      "IND_TOTAL": 81.45,
+      "M_Y16_74": 81.43,
+      "F_Y16_74": 81.47,
+      "Y16_24": 82.23,
+      "Y25_34": 90.75,
+      "Y35_44": 89.44,
+      "Y45_54": 85.88,
+      "Y55_64": 77.86,
+      "Y65_74": 62.78,
+      "I0_2": 61.9,
+      "I3_4": 81.88,
+      "I5_8": 91.44,
+      "IND_DEG1": 82.14,
+      "IND_DEG2": 81.44,
+      "IND_DEG3": 80.05
+     }
+    },
+    "FR": {
+     "year": 2026,
+     "values": {
+      "IND_TOTAL": 79.61,
+      "M_Y16_74": 78.96,
+      "F_Y16_74": 80.22,
+      "Y16_24": 86.04,
+      "Y25_34": 93.14,
+      "Y35_44": 90.23,
+      "Y45_54": 83.47,
+      "Y55_64": 68.69,
+      "Y65_74": 56.28,
+      "I0_2": 57.37,
+      "I3_4": 78.89,
+      "I5_8": 91.88,
+      "IND_DEG1": 81.34,
+      "IND_DEG2": 78.33,
+      "IND_DEG3": 78.62
+     }
+    },
+    "IT": {
+     "year": 2026,
+     "values": {
+      "IND_TOTAL": 59.6,
+      "M_Y16_74": 60.59,
+      "F_Y16_74": 58.62,
+      "Y16_24": 72.33,
+      "Y25_34": 77.42,
+      "Y35_44": 73.99,
+      "Y45_54": 63.59,
+      "Y55_64": 48.28,
+      "Y65_74": 30.8,
+      "I0_2": 37.95,
+      "I3_4": 66.58,
+      "I5_8": 79.32,
+      "IND_DEG1": 60.72,
+      "IND_DEG2": 59.3,
+      "IND_DEG3": 58.38
+     }
+    },
+    "TR": {
+     "year": 2026,
+     "values": {
+      "IND_TOTAL": 56.03,
+      "M_Y16_74": 57.96,
+      "F_Y16_74": 54.11,
+      "Y16_24": 79.03,
+      "Y25_34": 83.2,
+      "Y35_44": 66.9,
+      "Y45_54": 44.85,
+      "Y55_64": 22.65,
+      "Y65_74": 9.63,
+      "I0_2": 32.11,
+      "I3_4": 73.0,
+      "I5_8": 87.93,
+      "IND_DEG1": 62.06,
+      "IND_DEG2": 56.44,
+      "IND_DEG3": 29.92
+     }
+    }
+   }
+  },
+  "I_IUBK": {
+   "dataset": "isoc_ci_ac_i",
+   "label": "Internet use: Internet banking",
+   "source_url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/isoc_ci_ac_i?format=JSON&unit=PC_IND&indic_is=I_IUBK&sinceTimePeriod=2024&geo=TR&geo=DE&geo=FR&geo=IT&ind_type=IND_TOTAL&ind_type=M_Y16_74&ind_type=F_Y16_74&ind_type=Y16_24&ind_type=Y25_34&ind_type=Y35_44&ind_type=Y45_54&ind_type=Y55_64&ind_type=Y65_74&ind_type=I0_2&ind_type=I3_4&ind_type=I5_8&ind_type=IND_DEG1&ind_type=IND_DEG2&ind_type=IND_DEG3",
+   "countries": {
+    "DE": {
+     "year": 2026,
+     "values": {
+      "IND_TOTAL": 73.92,
+      "M_Y16_74": 76.1,
+      "F_Y16_74": 71.74,
+      "Y16_24": 73.58,
+      "Y25_34": 85.88,
+      "Y35_44": 83.6,
+      "Y45_54": 78.88,
+      "Y55_64": 68.5,
+      "Y65_74": 53.36,
+      "I0_2": 52.51,
+      "I3_4": 73.37,
+      "I5_8": 86.49,
+      "IND_DEG1": 76.51,
+      "IND_DEG2": 73.62,
+      "IND_DEG3": 69.32
+     }
+    },
+    "FR": {
+     "year": 2026,
+     "values": {
+      "IND_TOTAL": 83.73,
+      "M_Y16_74": 83.16,
+      "F_Y16_74": 84.27,
+      "Y16_24": 81.92,
+      "Y25_34": 92.51,
+      "Y35_44": 90.05,
+      "Y45_54": 87.86,
+      "Y55_64": 77.42,
+      "Y65_74": 72.06,
+      "I0_2": 62.51,
+      "I3_4": 84.18,
+      "I5_8": 94.31,
+      "IND_DEG1": 84.71,
+      "IND_DEG2": 84.43,
+      "IND_DEG3": 81.99
+     },
+     "flags": {
+      "IND_TOTAL": "b",
+      "Y16_24": "b",
+      "Y25_34": "b",
+      "Y35_44": "b",
+      "Y45_54": "b",
+      "Y55_64": "b",
+      "Y65_74": "b",
+      "M_Y16_74": "b",
+      "F_Y16_74": "b",
+      "I0_2": "b",
+      "I3_4": "b",
+      "I5_8": "b",
+      "IND_DEG1": "b",
+      "IND_DEG2": "b",
+      "IND_DEG3": "b"
+     }
+    },
+    "IT": {
+     "year": 2026,
+     "values": {
+      "IND_TOTAL": 57.26,
+      "M_Y16_74": 60.94,
+      "F_Y16_74": 53.62,
+      "Y16_24": 41.14,
+      "Y25_34": 69.2,
+      "Y35_44": 70.25,
+      "Y45_54": 64.29,
+      "Y55_64": 56.33,
+      "Y65_74": 38.77,
+      "I0_2": 33.47,
+      "I3_4": 63.72,
+      "I5_8": 81.37,
+      "IND_DEG1": 59.63,
+      "IND_DEG2": 56.34,
+      "IND_DEG3": 55.37
+     }
+    },
+    "TR": {
+     "year": 2026,
+     "values": {
+      "IND_TOTAL": 69.17,
+      "M_Y16_74": 81.95,
+      "F_Y16_74": 56.43,
+      "Y16_24": 69.31,
+      "Y25_34": 88.2,
+      "Y35_44": 80.69,
+      "Y45_54": 69.56,
+      "Y55_64": 51.38,
+      "Y65_74": 31.18,
+      "I0_2": 48.31,
+      "I3_4": 85.42,
+      "I5_8": 95.42,
+      "IND_DEG1": 73.55,
+      "IND_DEG2": 68.28,
+      "IND_DEG3": 51.33
+     }
+    }
+   }
+  },
+  "I_IUSNET": {
+   "dataset": "isoc_ci_ac_i",
+   "label": "Internet use: participating in social networks (creating user profile, posting messages or other contributions to facebook, twitter, etc.)",
+   "source_url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/isoc_ci_ac_i?format=JSON&unit=PC_IND&indic_is=I_IUSNET&sinceTimePeriod=2024&geo=TR&geo=DE&geo=FR&geo=IT&ind_type=IND_TOTAL&ind_type=M_Y16_74&ind_type=F_Y16_74&ind_type=Y16_24&ind_type=Y25_34&ind_type=Y35_44&ind_type=Y45_54&ind_type=Y55_64&ind_type=Y65_74&ind_type=I0_2&ind_type=I3_4&ind_type=I5_8&ind_type=IND_DEG1&ind_type=IND_DEG2&ind_type=IND_DEG3",
+   "countries": {
+    "DE": {
+     "year": 2026,
+     "values": {
+      "IND_TOTAL": 62.73,
+      "M_Y16_74": 62.67,
+      "F_Y16_74": 62.79,
+      "Y16_24": 85.54,
+      "Y25_34": 83.44,
+      "Y35_44": 73.82,
+      "Y45_54": 65.44,
+      "Y55_64": 47.65,
+      "Y65_74": 29.25,
+      "I0_2": 62.83,
+      "I3_4": 61.06,
+      "I5_8": 65.32,
+      "IND_DEG1": 67.41,
+      "IND_DEG2": 61.35,
+      "IND_DEG3": 56.38
+     }
+    },
+    "FR": {
+     "year": 2026,
+     "values": {
+      "IND_TOTAL": 71.71,
+      "M_Y16_74": 68.32,
+      "F_Y16_74": 74.93,
+      "Y16_24": 93.47,
+      "Y25_34": 89.68,
+      "Y35_44": 81.69,
+      "Y45_54": 70.9,
+      "Y55_64": 55.99,
+      "Y65_74": 41.33,
+      "I0_2": 60.62,
+      "I3_4": 71.0,
+      "I5_8": 78.17,
+      "IND_DEG1": 75.08,
+      "IND_DEG2": 71.21,
+      "IND_DEG3": 68.14
+     }
+    },
+    "IT": {
+     "year": 2026,
+     "values": {
+      "IND_TOTAL": 68.83,
+      "M_Y16_74": 68.04,
+      "F_Y16_74": 69.62,
+      "Y16_24": 89.46,
+      "Y25_34": 86.07,
+      "Y35_44": 80.36,
+      "Y45_54": 71.86,
+      "Y55_64": 57.36,
+      "Y65_74": 38.86,
+      "I0_2": 57.07,
+      "I3_4": 73.18,
+      "I5_8": 78.43,
+      "IND_DEG1": 71.21,
+      "IND_DEG2": 68.13,
+      "IND_DEG3": 66.38
+     }
+    },
+    "TR": {
+     "year": 2026,
+     "values": {
+      "IND_TOTAL": 82.79,
+      "M_Y16_74": 86.52,
+      "F_Y16_74": 79.08,
+      "Y16_24": 94.54,
+      "Y25_34": 94.62,
+      "Y35_44": 91.39,
+      "Y45_54": 84.23,
+      "Y55_64": 65.34,
+      "Y65_74": 43.88,
+      "I0_2": 71.35,
+      "I3_4": 93.41,
+      "I5_8": 95.34,
+      "IND_DEG1": 86.23,
+      "IND_DEG2": 84.44,
+      "IND_DEG3": 66.52
+     }
+    }
+   }
+  },
+  "I_IUSELL": {
+   "dataset": "isoc_ci_ac_i",
+   "label": "Internet use: selling goods or services",
+   "source_url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/isoc_ci_ac_i?format=JSON&unit=PC_IND&indic_is=I_IUSELL&sinceTimePeriod=2024&geo=TR&geo=DE&geo=FR&geo=IT&ind_type=IND_TOTAL&ind_type=M_Y16_74&ind_type=F_Y16_74&ind_type=Y16_24&ind_type=Y25_34&ind_type=Y35_44&ind_type=Y45_54&ind_type=Y55_64&ind_type=Y65_74&ind_type=I0_2&ind_type=I3_4&ind_type=I5_8&ind_type=IND_DEG1&ind_type=IND_DEG2&ind_type=IND_DEG3",
+   "countries": {
+    "DE": {
+     "year": 2026,
+     "values": {
+      "IND_TOTAL": 27.75,
+      "M_Y16_74": 27.9,
+      "F_Y16_74": 27.6,
+      "Y16_24": 27.77,
+      "Y25_34": 34.36,
+      "Y35_44": 39.41,
+      "Y45_54": 29.94,
+      "Y55_64": 21.23,
+      "Y65_74": 14.32,
+      "I0_2": 20.36,
+      "I3_4": 26.76,
+      "I5_8": 33.33,
+      "IND_DEG1": 28.01,
+      "IND_DEG2": 28.38,
+      "IND_DEG3": 25.7
+     }
+    },
+    "FR": {
+     "year": 2026,
+     "values": {
+      "IND_TOTAL": 27.46,
+      "M_Y16_74": 26.26,
+      "F_Y16_74": 28.6,
+      "Y16_24": 32.24,
+      "Y25_34": 34.78,
+      "Y35_44": 37.49,
+      "Y45_54": 28.13,
+      "Y55_64": 18.43,
+      "Y65_74": 13.93,
+      "I0_2": 17.38,
+      "I3_4": 25.56,
+      "I5_8": 34.56,
+      "IND_DEG1": 25.44,
+      "IND_DEG2": 29.13,
+      "IND_DEG3": 28.46
+     },
+     "flags": {
+      "IND_TOTAL": "b",
+      "Y16_24": "b",
+      "Y25_34": "b",
+      "Y35_44": "b",
+      "Y45_54": "b",
+      "Y55_64": "b",
+      "Y65_74": "b",
+      "M_Y16_74": "b",
+      "F_Y16_74": "b",
+      "I0_2": "b",
+      "I3_4": "b",
+      "I5_8": "b",
+      "IND_DEG1": "b",
+      "IND_DEG2": "b",
+      "IND_DEG3": "b"
+     }
+    },
+    "IT": {
+     "year": 2026,
+     "values": {
+      "IND_TOTAL": 19.15,
+      "M_Y16_74": 20.47,
+      "F_Y16_74": 17.84,
+      "Y16_24": 25.28,
+      "Y25_34": 29.48,
+      "Y35_44": 25.93,
+      "Y45_54": 20.43,
+      "Y55_64": 12.07,
+      "Y65_74": 6.8,
+      "I0_2": 10.74,
+      "I3_4": 21.73,
+      "I5_8": 27.06,
+      "IND_DEG1": 19.8,
+      "IND_DEG2": 19.02,
+      "IND_DEG3": 18.3
+     }
+    },
+    "TR": {
+     "year": 2026,
+     "values": {
+      "IND_TOTAL": 10.51,
+      "M_Y16_74": 13.45,
+      "F_Y16_74": 7.58,
+      "Y16_24": 13.88,
+      "Y25_34": 17.03,
+      "Y35_44": 12.43,
+      "Y45_54": 8.38,
+      "Y55_64": 3.63,
+      "Y65_74": 1.66,
+      "I0_2": 5.28,
+      "I3_4": 13.4,
+      "I5_8": 18.37,
+      "IND_DEG1": 11.57,
+      "IND_DEG2": 10.99,
+      "IND_DEG3": 5.53
+     }
+    }
+   }
+  },
+  "I_IUAI": {
+   "dataset": "isoc_ai_iaiu",
+   "label": "Use of generative AI tools: in the last 3 months",
+   "source_url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/isoc_ai_iaiu?format=JSON&unit=PC_IND&indic_is=I_IUAI&sinceTimePeriod=2024&geo=TR&geo=DE&geo=FR&geo=IT&ind_type=IND_TOTAL&ind_type=M_Y16_74&ind_type=F_Y16_74&ind_type=Y16_24&ind_type=Y25_34&ind_type=Y35_44&ind_type=Y45_54&ind_type=Y55_64&ind_type=Y65_74&ind_type=I0_2&ind_type=I3_4&ind_type=I5_8&ind_type=IND_DEG1&ind_type=IND_DEG2&ind_type=IND_DEG3",
+   "countries": {
+    "DE": {
+     "year": 2026,
+     "values": {
+      "IND_TOTAL": 41.87,
+      "M_Y16_74": 44.07,
+      "F_Y16_74": 39.67,
+      "Y16_24": 59.88,
+      "Y25_34": 62.37,
+      "Y35_44": 55.13,
+      "Y45_54": 41.79,
+      "Y55_64": 26.92,
+      "Y65_74": 12.39,
+      "I0_2": 33.51,
+      "I3_4": 34.95,
+      "I5_8": 57.42,
+      "IND_DEG1": 48.62,
+      "IND_DEG2": 39.72,
+      "IND_DEG3": 33.11
+     }
+    },
+    "FR": {
+     "year": 2026,
+     "values": {
+      "IND_TOTAL": 54.58,
+      "M_Y16_74": 54.29,
+      "F_Y16_74": 54.86,
+      "Y16_24": 84.87,
+      "Y25_34": 74.75,
+      "Y35_44": 64.98,
+      "Y45_54": 53.84,
+      "Y55_64": 34.05,
+      "Y65_74": 19.13,
+      "I0_2": 35.71,
+      "I3_4": 48.35,
+      "I5_8": 70.52,
+      "IND_DEG1": 60.93,
+      "IND_DEG2": 55.8,
+      "IND_DEG3": 46.08
+     }
+    },
+    "IT": {
+     "year": 2026,
+     "values": {
+      "IND_TOTAL": 31.19,
+      "M_Y16_74": 32.44,
+      "F_Y16_74": 29.94,
+      "Y16_24": 60.18,
+      "Y25_34": 48.3,
+      "Y35_44": 36.33,
+      "Y45_54": 28.3,
+      "Y55_64": 20.12,
+      "Y65_74": 8.03,
+      "I0_2": 16.56,
+      "I3_4": 31.75,
+      "I5_8": 52.93,
+      "IND_DEG1": 34.89,
+      "IND_DEG2": 30.03,
+      "IND_DEG3": 27.5
+     }
+    },
+    "TR": {
+     "year": 2026,
+     "values": {
+      "IND_TOTAL": 34.28,
+      "M_Y16_74": 34.81,
+      "F_Y16_74": 33.75,
+      "Y16_24": 63.42,
+      "Y25_34": 55.04,
+      "Y35_44": 37.24,
+      "Y45_54": 19.29,
+      "Y55_64": 8.67,
+      "Y65_74": 3.09,
+      "I0_2": 15.49,
+      "I3_4": 44.75,
+      "I5_8": 62.43,
+      "IND_DEG1": 39.24,
+      "IND_DEG2": 31.76,
+      "IND_DEG3": 15.51
+     }
+    }
+   }
+  }
+ }
+}
