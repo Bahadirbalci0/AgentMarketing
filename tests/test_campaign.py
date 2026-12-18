@@ -104,6 +104,8 @@ def test_full_study_writes_report_and_files(tmp_path):
     html = (tmp_path / "report.html").read_text(encoding="utf-8")
     assert "Kahve aboneliği" in html and "Van Westendorp" in html and "<svg" in html
     assert "gerçek müşterilerden değil" in html  # disclaimer in Turkish
+    assert "onclick='window.print()'>PDF olarak kaydet</button>" in html
+    assert "@media print" in html and "@page" in html
 
 
 def test_english_report(tmp_path):
@@ -112,6 +114,7 @@ def test_english_report(tmp_path):
     asyncio.run(run_study(study, out_dir=tmp_path, chat=chat))
     html = (tmp_path / "report.html").read_text(encoding="utf-8")
     assert "not real customers" in html and "lang='en'" in html
+    assert ">Save as PDF</button>" in html and "PDF olarak kaydet" not in html
 
 
 def test_budget_stop_still_writes_a_partial_report(tmp_path):

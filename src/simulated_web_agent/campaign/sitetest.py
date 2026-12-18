@@ -19,7 +19,7 @@ from ..agent import gpt
 from ..agent.usage import BudgetExceeded, ledger
 from .audience import build_panel
 from .pricing import cost_factors
-from .report import CSS, _unique
+from .report import CSS, _unique, print_button
 from .study import Study
 
 
@@ -261,6 +261,7 @@ def render_site_report(test: SiteTest, stats, summary, sessions, usage, partial)
     n = max(stats["sessions"], 1)
     h = [f"<!DOCTYPE html><html lang='{test.language}'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"]
     h.append(f"<title>{escape(t['title'])}</title><style>{CSS}</style></head><body><main>")
+    h.append(print_button(test.language))
     h.append(f"<h1>{escape(t['title'])}</h1><div class='muted'>{escape(test.url)} · {stats['sessions']} {t['sessions']}</div>")
     h.append(f"<p><b>{escape(t['task'])}:</b> {escape(test.task)}</p><p class='note'>{escape(t['disclaimer'])}</p>")
     if partial:

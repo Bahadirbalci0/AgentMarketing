@@ -152,7 +152,23 @@ blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--line);backg
 .pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:#eef3f1;color:var(--accent);margin-left:6px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:720px){.grid2{grid-template-columns:1fr}}
 svg text{font:11px system-ui,sans-serif;fill:#5d6670}
+.print{float:right;font:inherit;font-size:13px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--accent);cursor:pointer}
+@page{margin:14mm}
+@media print{
+body{background:#fff;font-size:12px}main{max-width:none;padding:0}
+.print{display:none}
+.card,.kpi{border-color:#ccc;box-shadow:none}
+.card,.kpi,.note,blockquote,tr,svg,h2,h3{break-inside:avoid}h2,h3{break-after:avoid}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 """
+
+PRINT_LABEL = {"tr": "PDF olarak kaydet", "en": "Save as PDF"}
+
+
+def print_button(lang: str) -> str:
+    """Button that opens the browser's print dialog, where "Save as PDF" is one of the targets."""
+    return f"<button class='print' type='button' onclick='window.print()'>{escape(PRINT_LABEL[lang])}</button>"
 
 
 def _pct(x: Optional[float]) -> str:
@@ -248,6 +264,7 @@ def render_report(
     h.append(f"<!DOCTYPE html><html lang='{lang}'><head><meta charset='utf-8'>")
     h.append("<meta name='viewport' content='width=device-width,initial-scale=1'>")
     h.append(f"<title>{escape(t['title'])}: {escape(study.product_name)}</title><style>{CSS}</style></head><body><main>")
+    h.append(print_button(lang))
     h.append(f"<h1>{escape(study.product_name)}</h1>")
     h.append(f"<div class='muted'>{escape(t['title'])} · {escape(t['panel'])}: {stats['n']} {t['personas']} · {escape(study.country)}</div>")
     h.append(f"<p class='note'>{escape(t['disclaimer'])}</p>")

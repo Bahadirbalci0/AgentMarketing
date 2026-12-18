@@ -8,6 +8,7 @@ from simulated_web_agent.campaign.sitetest import (
     SiteTest,
     estimate_cost,
     persona_text,
+    render_site_report,
     run_site_test,
 )
 
@@ -42,6 +43,15 @@ def test_site_test_with_fake_sessions(tmp_path):
     assert res["usage"]["total"]["cost_usd"] == pytest.approx(0.4)  # browsing sessions counted
     html = Path(res["report"]).read_text(encoding="utf-8")
     assert "Kayıt butonu gizli" in html and "Butonu zor buldum." in html
+    assert "onclick='window.print()'>PDF olarak kaydet</button>" in html and "@media print" in html
+
+
+def test_site_report_in_english_escapes_text():
+    test = SiteTest.from_dict({"url": "https://a.b", "task": "<b>x</b>", "audience": "y", "language": "en"})
+    stats = {"sessions": 0, "errors": 0, "completed": {"yes": 0, "partly": 0, "no": 0}}
+    html = render_site_report(test, stats, {}, [], {}, None)
+    assert ">Save as PDF</button>" in html and "lang='en'" in html
+    assert "<b>x</b>" not in html and "&lt;b&gt;x&lt;/b&gt;" in html
 
 
 def test_site_test_validation_and_limits():
