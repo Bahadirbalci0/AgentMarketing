@@ -25,6 +25,6 @@ jobs:
       - name: Install
         run: uv sync --locked
       - name: Lint
-        run: uvx ruff check src/simulated_web_agent/campaign src/simulated_web_agent/webapp tests
+        run: uvx ruff check src/simulated_web_agent/campaign src/simulated_web_agent/webapp tests benchmarks scripts
       - name: Test
         run: uv run pytest -q

@@ -220,7 +220,7 @@ def test_report_explains_business_panel(tmp_path):
     assert panel["business"]["sectors"][0][0] == "G" and panel["business"]["from_audience"]
     assert "Müşteri tipi: bireyler ve işletmeler (2 birey, 2 işletme)" in html
     assert "Bireyler: 18–70 yaş" in html and "İşletmeler: Toptan ve perakende ticaret (hedef kitle metninden)" in html
-    assert "Eurostat bd_size 2024 (TÜİK) (2024)" in html and "resmi dijital kullanım verisi yoktur" in html
+    assert "Eurostat bd_size 2024 (TÜİK) (2024)" in html and "dijital" not in html.split("İşletmeler:")[1][:600]
 
 
 def test_report_for_businesses_outside_turkey(tmp_path):
