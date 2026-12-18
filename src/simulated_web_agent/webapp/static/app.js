@@ -42,6 +42,15 @@ const I18N = {
     partial: "Harcama limitine ulaşıldı, rapor toplanan cevaplardan üretildi.",
     busy: "Şu anda başka bir test çalışıyor.", no_key_err: "Önce Ayarlar'dan API anahtarını ekle.",
     kind_campaign: "kampanya", kind_site: "site",
+    tpl: "Şablon", tpl_blank: "Boş",
+    tpl_idea: "Yeni ürün fikri", tpl_idea_d: "İlgi, fiyat, zamanlama ve kanallar; ayrıca bugünkü alternatifler ve denemeye engel olanlar.",
+    tpl_idea_q: "Bu ihtiyacı bugün nasıl karşılıyorsun?\nBunu denemekten seni ne alıkoyar?",
+    tpl_pricing: "Fiyat belirleme", tpl_pricing_d: "Yalnızca fiyat: kabul edilebilir aralık ve aday fiyatlarda satın alma niyeti. Aday fiyatlarını eklemeyi unutma.",
+    tpl_pricing_q: "Bu fiyatı neyle karşılaştırırsın?\nBu fiyata neyin dahil olmasını beklersin?",
+    tpl_timing: "Kampanya zamanlaması", tpl_timing_d: "Hangi ay ve hangi kanallarda çıkmak mantıklı.",
+    tpl_timing_q: "Ne tür bir teklif ya da an seni hemen harekete geçirir?",
+    tpl_name: "İsim veya slogan testi", tpl_name_d: "2-5 isim veya sloganı karşılaştır; seçeneklerini aşağıya her satıra bir tane yaz.",
+    tpl_name_q: "Hangisini bir arkadaşına anlatması en kolay?",
   },
   en: {
     tagline: "test your idea with an AI customer panel",
@@ -84,6 +93,15 @@ const I18N = {
     partial: "The spending limit was reached; the report uses the answers collected so far.",
     busy: "Another test is running.", no_key_err: "Add your API key in Settings first.",
     kind_campaign: "campaign", kind_site: "site",
+    tpl: "Template", tpl_blank: "Blank",
+    tpl_idea: "New product idea", tpl_idea_d: "Interest, price, timing and channels, plus today's alternatives and what stops people from trying it.",
+    tpl_idea_q: "How do you handle this need today?\nWhat would stop you from trying this?",
+    tpl_pricing: "Pricing", tpl_pricing_d: "Price only: acceptable range and purchase intent at candidate prices. Remember to add your candidate prices.",
+    tpl_pricing_q: "What would you compare this price with?\nWhat would you expect to be included at this price?",
+    tpl_timing: "Campaign timing", tpl_timing_d: "Which month and which channels to launch in.",
+    tpl_timing_q: "What kind of offer or moment would make you act right away?",
+    tpl_name: "Name or slogan test", tpl_name_d: "Compare 2-5 names or slogans; write your options below, one per line.",
+    tpl_name_q: "Which one would be easiest to tell a friend about?",
   },
 };
 
@@ -98,6 +116,7 @@ function applyLang() {
   $("#lang").value = lang;
   $$("[data-i18n]").forEach((el) => { const v = t(el.dataset.i18n); if (typeof v === "string") el.textContent = v; });
   $$("[data-ph]").forEach((el) => { el.placeholder = t(el.dataset.ph); });
+  templateHint();
   updateEstimates();
   loadSettings();
 }
@@ -119,6 +138,27 @@ function showTab(name) {
   $$(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
   ["campaign", "site", "reports", "settings"].forEach((n) => $(`#tab-${n}`).classList.toggle("hidden", n !== name));
   if (name === "reports") loadReports();
+}
+
+// Study templates: modules to ask, plus starter questions (I18N tpl_<id>_q) that only go into an empty field.
+const TEMPLATES = {
+  idea: ["ask_price", "ask_timing", "ask_channels"],
+  pricing: ["ask_price"],
+  timing: ["ask_timing", "ask_channels"],
+  name: ["ask_concepts"],
+};
+const templateHint = () => { const id = $("#template").value; $("#template-hint").textContent = id ? t(`tpl_${id}_d`) : ""; };
+
+function applyTemplate(id) {
+  const f = $("#campaign-form");
+  const modules = TEMPLATES[id];
+  ["ask_price", "ask_timing", "ask_concepts", "ask_channels"].forEach((n) => {
+    f.elements[n].checked = modules ? modules.includes(n) : f.elements[n].defaultChecked;
+  });
+  const q = f.elements.custom_questions;
+  if (modules && !q.value.trim()) q.value = t(`tpl_${id}_q`);
+  templateHint();
+  updateEstimates();
 }
 
 const lines = (s) => s.split("\n").map((x) => x.trim()).filter(Boolean);
@@ -238,6 +278,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $$(".tab").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
   $$("[data-goto]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); showTab(a.dataset.goto); }));
   $("#lang").addEventListener("change", (e) => { lang = e.target.value; localStorage.setItem("am_lang", lang); applyLang(); });
+  $("#template").addEventListener("change", (e) => applyTemplate(e.target.value));
   $("#campaign-form").addEventListener("input", updateEstimates);
   $("#site-form").addEventListener("input", updateEstimates);
   $("#campaign-form").addEventListener("submit", (e) => {

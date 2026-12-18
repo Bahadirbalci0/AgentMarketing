@@ -26,6 +26,16 @@
     <h1 data-i18n="campaign_title"></h1>
     <p class="lead" data-i18n="campaign_lead"></p>
     <form id="campaign-form">
+      <label><span data-i18n="tpl"></span>
+        <select id="template">
+          <option value="" data-i18n="tpl_blank"></option>
+          <option value="idea" data-i18n="tpl_idea"></option>
+          <option value="pricing" data-i18n="tpl_pricing"></option>
+          <option value="timing" data-i18n="tpl_timing"></option>
+          <option value="name" data-i18n="tpl_name"></option>
+        </select>
+        <small id="template-hint" class="muted"></small>
+      </label>
       <div class="grid">
         <label><span data-i18n="f_product"></span><input name="product_name" required data-ph="ph_product"></label>
         <label><span data-i18n="f_category"></span><input name="category" data-ph="ph_category"></label>
