@@ -5,6 +5,7 @@ from __future__ import annotations
 from html import escape
 from typing import Any, Optional
 
+from .interview import HORIZON_MONTHS
 from .study import Study
 
 T = {
@@ -14,6 +15,12 @@ T = {
         "personas": "persona",
         "interest": "Ortalama ilgi (1-5)",
         "would_buy": "Satın alır mı?",
+        "expected": "Beklenen alıcı oranı",
+        "expected_note": (
+            "Beklenen alıcı oranı, personaların önümüzdeki {months} ayda gerçekten satın alma olasılıklarının "
+            "(0-100) ortalamasıdır. Evet / Belki / Hayır dağılımı bu olasılıklardan çekilir; personaların "
+            "kendi seçtiği cevaptan değil."
+        ),
         "yes": "Evet",
         "maybe": "Belki",
         "no": "Hayır",
@@ -83,6 +90,12 @@ T = {
         "personas": "personas",
         "interest": "Average interest (1-5)",
         "would_buy": "Would buy?",
+        "expected": "Expected buyers",
+        "expected_note": (
+            "Expected buyers is the average of the personas' chance (0-100) of actually buying within "
+            "{months} months. The Yes / Maybe / No split is drawn from those chances, not taken from the "
+            "personas' own pick."
+        ),
         "yes": "Yes",
         "maybe": "Maybe",
         "no": "No",
@@ -326,9 +339,13 @@ def render_report(
     wb = stats["would_buy"]
     h.append("<div class='kpis'>")
     h.append(f"<div class='kpi'>{escape(t['interest'])}<b>{stats['interest_mean']:.1f}</b></div>" if stats.get("interest_mean") else "")
+    if stats.get("expected_buyers") is not None:
+        h.append(f"<div class='kpi'>{escape(t['expected'])}<b>{pct(stats['expected_buyers'])}</b></div>")
     for k in ("yes", "maybe", "no"):
         h.append(f"<div class='kpi'>{escape(t['would_buy'])} {escape(t[k])}<b>{pct(wb[k])}</b></div>")
     h.append("</div>")
+    if stats.get("expected_buyers") is not None:
+        h.append(f"<p class='muted'>{escape(t['expected_note'].format(months=HORIZON_MONTHS))}</p>")
 
     if summary and "error" not in summary:
         h.append(f"<section class='card'><h2>{escape(t['summary'])}</h2>")

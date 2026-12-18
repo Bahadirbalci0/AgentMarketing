@@ -31,6 +31,7 @@ Write a short, practical brief for a founder or marketer, in {language_name}:
 - Recommendations must be concrete: a price or range, a month or window, which message, which channels, what to test next with real customers.
 - Refer to concepts by their text, never by their key (C1, C2...).
 - If stats has "image", the panel rated an attached visual (ad, packaging, logo or poster) from 1 to 5: say how it landed and what to change in the message recommendation.
+- stats.expected_buyers is the panel's mean chance of actually buying (0-1); the would_buy yes/maybe/no split is drawn from those chances. Lead with expected_buyers when talking about demand.
 - Remember the known bias of simulated panels: they are usually more positive and less varied than real customers, so treat purchase intent as an upper bound.
 
 Return JSON only:
@@ -71,6 +72,7 @@ def _samples(study: Study, personas: list[dict], answers: list[dict], k: int = 4
             "segment": p.get("segment"),
             "age": p.get("age"),
             "occupation": p.get("occupation"),
+            "purchase_likelihood": a.get("purchase_likelihood"),
             "would_buy": a.get("would_buy"),
             "quote": a.get("quote"),
             "hesitation": a.get("hesitation"),

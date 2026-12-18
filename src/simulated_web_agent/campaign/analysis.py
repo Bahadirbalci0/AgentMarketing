@@ -92,9 +92,12 @@ def analyze(study: Study, personas: list[dict], answers: list[dict]) -> dict[str
     n = len(answers)
     interest = [a["interest"] for a in answers if a.get("interest") is not None]
     buy = Counter(a.get("would_buy") for a in answers if a.get("would_buy"))
+    likelihood = [a["purchase_likelihood"] for a in answers if a.get("purchase_likelihood") is not None]
     result: dict[str, Any] = {
         "n": n,
         "interest_mean": mean(interest) if interest else None,
+        # share of the panel expected to buy: the mean 0-100 likelihood, as 0-1
+        "expected_buyers": mean(likelihood) / 100 if likelihood else None,
         "would_buy": {k: buy.get(k, 0) / n if n else 0 for k in ("yes", "maybe", "no")},
     }
 

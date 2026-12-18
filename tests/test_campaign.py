@@ -10,7 +10,14 @@ from simulated_web_agent.agent.usage import BudgetExceeded
 from simulated_web_agent.campaign import Study, estimate_cost, run_study
 from simulated_web_agent.campaign.analysis import price_ladder, van_westendorp
 from simulated_web_agent.campaign.audience import assign_segments
-from simulated_web_agent.campaign.interview import clean_answer, concept_order
+from simulated_web_agent.campaign.interview import (
+    MAYBE_FROM,
+    answer_schema,
+    clean_answer,
+    concept_order,
+    derive_would_buy,
+    intent_schema,
+)
 
 
 def make_study(**kw):
@@ -49,6 +56,7 @@ def fake_chat_factory(study):
             return json.dumps(
                 {
                     "interest": r.randint(1, 5),
+                    "purchase_likelihood": r.choice([5, 20, 40, 70]),
                     "would_buy": r.choice(["yes", "maybe", "no", "no"]),
                     "price": {
                         "too_cheap": base * 0.4,
@@ -104,6 +112,10 @@ def test_full_study_writes_report_and_files(tmp_path):
     html = (tmp_path / "report.html").read_text(encoding="utf-8")
     assert "Kahve aboneliği" in html and "Van Westendorp" in html and "<svg" in html
     assert "gerçek müşterilerden değil" in html  # disclaimer in Turkish
+    assert 0 < stats["expected_buyers"] < 1
+    assert "Beklenen alıcı oranı" in html and "6 ayda" in html
+    answers = json.loads((tmp_path / "answers.json").read_text(encoding="utf-8"))
+    assert all(a["purchase_likelihood"] in (5, 20, 40, 70) and a["stated_would_buy"] for a in answers)
     assert "onclick='window.print()'>PDF olarak kaydet</button>" in html
     assert "@media print" in html and "@page" in html
 
@@ -114,6 +126,7 @@ def test_english_report(tmp_path):
     asyncio.run(run_study(study, out_dir=tmp_path, chat=chat))
     html = (tmp_path / "report.html").read_text(encoding="utf-8")
     assert "not real customers" in html and "lang='en'" in html
+    assert "Expected buyers" in html and "within 6 months" in html
     assert ">Save as PDF</button>" in html and "PDF olarak kaydet" not in html
 
 
@@ -251,3 +264,39 @@ def test_currency_is_escaped_in_report(tmp_path):
     asyncio.run(run_study(study, out_dir=tmp_path, chat=chat))
     html = (tmp_path / "report.html").read_text(encoding="utf-8")
     assert "<script>x" not in html and "&lt;script&gt;x" in html
+
+
+def test_would_buy_is_drawn_from_likelihood_and_reproducible():
+    draws = [derive_would_buy(40, "yes", seed=7, persona_id=i) for i in range(400)]
+    assert draws == [derive_would_buy(40, "yes", seed=7, persona_id=i) for i in range(400)]
+    assert set(draws) == {"yes", "maybe"}  # non-buyers at 40 are "maybe"
+    assert 0.3 < draws.count("yes") / 400 < 0.5  # buys about 40% of the time
+    assert derive_would_buy(40, None, seed=8, persona_id=0) in ("yes", "maybe")
+    low = {derive_would_buy(MAYBE_FROM - 1, "yes", seed=7, persona_id=i) for i in range(200)}
+    assert low == {"yes", "no"}
+    assert derive_would_buy(0, "yes", 7, 1) == "no" and derive_would_buy(100, "no", 7, 1) == "yes"
+
+
+def test_missing_or_bad_likelihood_falls_back_to_stated_answer():
+    study = make_study()
+    for bad in (None, "", "lots", 140, -3):
+        a = clean_answer({"purchase_likelihood": bad, "would_buy": "Maybe"}, study, persona_id=3)
+        assert a["purchase_likelihood"] is None
+        assert a["would_buy"] == a["stated_would_buy"] == "maybe"
+    a = clean_answer({"purchase_likelihood": "100%", "would_buy": "no"}, study, persona_id=3)
+    assert a["purchase_likelihood"] == 100 and a["would_buy"] == "yes" and a["stated_would_buy"] == "no"
+
+
+def test_option_and_price_order_varies_by_persona_but_is_stable():
+    def orders(study, pid):
+        schema = answer_schema(study, [], pid)
+        return schema["would_buy"], schema["channels"], tuple(intent_schema(study, pid)["intent_at"])
+
+    study = make_study(candidate_prices=[100, 200, 300, 400])
+    seen = [orders(study, i) for i in range(20)]
+    assert seen == [orders(study, i) for i in range(20)]  # same seed, same order
+    for part in range(3):
+        assert len({s[part] for s in seen}) > 1  # differs between personas
+    assert sorted(seen[0][2], key=float) == ["100", "200", "300", "400"]
+    reseeded = make_study(candidate_prices=[100, 200, 300, 400], seed=8)
+    assert seen != [orders(reseeded, i) for i in range(20)]

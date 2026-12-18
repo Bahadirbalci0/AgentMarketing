@@ -4,6 +4,13 @@ Everything is asked in one call, with the study's image attached if it has
 one, except purchase intent at the candidate prices: that comes in a second
 call, so the open price questions (Van Westendorp) are answered without
 seeing, and anchoring on, the prices the founder has in mind.
+
+The headline purchase answer is a 0-100 likelihood, not a yes/maybe/no pick:
+asked directly, models pile onto one option and overstate buying. The
+yes/maybe/no split is derived from the likelihood with a seeded draw per
+persona (see ``derive_would_buy``); the model's own pick is kept as
+``stated_would_buy``. Options in enumerated questions and the candidate
+prices are shown in a per-persona random order to limit order bias.
 """
 
 from __future__ import annotations
@@ -22,6 +29,7 @@ Be honest, not polite:
 - Prices: think about this person's actual budget and what they pay today for alternatives.
 - Do not praise the product unless this person really would.
 - Keep scale meanings exact: being interested or willing to consider is not the same as buying.
+- purchase_likelihood is the chance that you would really pay for this within {horizon} months, not how much you like it. Weigh your budget, what you use today and how often you buy things like this.
 - Where the profile says nothing, answer as people like this would on average, not as a stereotype, and do not invent personal history to justify an answer.
 - Anything about the product that the description does not say is unknown to you: do not assume it; say what you would need to know.
 - Do not force variety or extreme answers; a middle or unsure answer is fine when it is true.
@@ -32,10 +40,26 @@ Return JSON only, with exactly these fields:
 {schema}"""
 
 
-def answer_schema(study: Study, concept_keys: list[str]) -> dict[str, Any]:
+HORIZON_MONTHS = 6  # window the purchase likelihood refers to
+MAYBE_FROM = 30  # likelihood (0-100) from which a non-buyer counts as "maybe"
+WOULD_BUY = ("yes", "maybe", "no")
+
+
+def _shuffled(items: list, study: Study, persona_id: int, salt: str) -> list:
+    """Items in a per-persona random order, stable for a given study seed."""
+    out = list(items)
+    random.Random(f"{salt}:{study.seed}:{persona_id}").shuffle(out)
+    return out
+
+
+def answer_schema(study: Study, concept_keys: list[str], persona_id: int = 0) -> dict[str, Any]:
     schema: dict[str, Any] = {
         "interest": "1-5, how interested you are in this product",
-        "would_buy": "yes | maybe | no",
+        "purchase_likelihood": (
+            f"0-100, how likely you are to actually buy this in the next {HORIZON_MONTHS} months, "
+            "being realistic: most people do not buy most new products"
+        ),
+        "would_buy": " | ".join(_shuffled(list(WOULD_BUY), study, persona_id, "would_buy")),
     }
     if study.ask_price:
         price: dict[str, Any] = {
@@ -58,7 +82,9 @@ def answer_schema(study: Study, concept_keys: list[str]) -> dict[str, Any]:
         }
     if study.ask_channels:
         schema["channels"] = (
-            "up to 3 of: " + ", ".join(CHANNELS) + " (where you would most likely notice or buy this)"
+            "up to 3 of: "
+            + ", ".join(_shuffled(CHANNELS, study, persona_id, "channels"))
+            + " (where you would most likely notice or buy this)"
         )
     if study.image:
         schema["image_reaction"] = {
@@ -73,11 +99,12 @@ def answer_schema(study: Study, concept_keys: list[str]) -> dict[str, Any]:
     return schema
 
 
-def intent_schema(study: Study) -> dict[str, Any]:
+def intent_schema(study: Study, persona_id: int = 0) -> dict[str, Any]:
+    prices = _shuffled(study.candidate_prices, study, persona_id, "prices")
     return {
         "intent_at": {
             _price_key(p): f"1-5, how likely you would buy at {_price_key(p)} {study.currency}"
-            for p in study.candidate_prices
+            for p in prices
         }
     }
 
@@ -105,7 +132,7 @@ async def interview(
     if study.image and not image_uri:
         raise ValueError("the study has an image but none was given")
     keyed = concept_order(study, persona["id"]) if study.ask_concepts else []
-    schema = answer_schema(study, [k for k, _ in sorted(keyed)])
+    schema = answer_schema(study, [k for k, _ in sorted(keyed)], persona["id"])
     language_name = "Turkish" if study.language == "tr" else "English"
 
     async def ask(schema: dict, briefing: dict, image: Optional[str] = None) -> dict:
@@ -122,6 +149,7 @@ async def interview(
                     "role": "system",
                     "content": SYSTEM.format(
                         language_name=language_name,
+                        horizon=HORIZON_MONTHS,
                         schema=json.dumps(schema, indent=1, ensure_ascii=False),
                     ),
                 },
@@ -149,12 +177,12 @@ async def interview(
         briefing["attached_image"] = "the product's ad, packaging, logo or poster"
     answer = await ask(schema, briefing, image_uri if study.image else None)
     if study.ask_price and study.candidate_prices:
-        intents = await ask(intent_schema(study), base_briefing)
+        intents = await ask(intent_schema(study, persona["id"]), base_briefing)
         found = intents.get("intent_at") or (intents.get("price") or {}).get("intent_at")
         if not isinstance(answer.get("price"), dict):
             answer["price"] = {}
         answer["price"]["intent_at"] = found or {}
-    return clean_answer(answer, study)
+    return clean_answer(answer, study, persona["id"])
 
 
 def _num(v: Any, lo: float | None = None, hi: float | None = None) -> float | None:
@@ -167,13 +195,34 @@ def _num(v: Any, lo: float | None = None, hi: float | None = None) -> float | No
     return x
 
 
-def clean_answer(a: dict, study: Study) -> dict:
+def derive_would_buy(likelihood: float | None, stated: str | None, seed: int, persona_id: int) -> str | None:
+    """yes / maybe / no from a 0-100 purchase likelihood.
+
+    The persona buys with probability likelihood/100, drawn once from a
+    generator seeded by (study seed, persona id), so reruns give the same
+    split. Non-buyers count as "maybe" from MAYBE_FROM on, else "no". The
+    "yes" share then estimates the panel's mean likelihood, instead of
+    counting everyone above a cut-off as a buyer, which would bring back the
+    pile-up on one answer that the likelihood question avoids. Without a
+    valid likelihood, the persona's own answer is used.
+    """
+    if likelihood is None:
+        return stated
+    if random.Random(f"buy:{seed}:{persona_id}").random() < likelihood / 100:
+        return "yes"
+    return "maybe" if likelihood >= MAYBE_FROM else "no"
+
+
+def clean_answer(a: dict, study: Study, persona_id: int = 0) -> dict:
     """Coerce a model answer into the expected types; drop what does not fit."""
+    stated = str(a.get("would_buy", "")).strip().lower()
+    stated = stated if stated in WOULD_BUY else None
+    likelihood = _num(str(a.get("purchase_likelihood", "")).rstrip("% "), 0, 100)
     out: dict[str, Any] = {
         "interest": _num(a.get("interest"), 1, 5),
-        "would_buy": str(a.get("would_buy", "")).strip().lower()
-        if str(a.get("would_buy", "")).strip().lower() in ("yes", "maybe", "no")
-        else None,
+        "purchase_likelihood": likelihood,
+        "would_buy": derive_would_buy(likelihood, stated, study.seed, persona_id),
+        "stated_would_buy": stated,
         "hesitation": str(a.get("hesitation", "") or "")[:400],
         "convince": str(a.get("convince", "") or "")[:400],
         "quote": str(a.get("quote", "") or "")[:400],
