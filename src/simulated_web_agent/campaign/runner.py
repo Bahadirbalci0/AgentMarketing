@@ -141,13 +141,18 @@ async def run_study(
         (out_dir / "personas.json").write_text(json.dumps(personas, ensure_ascii=False, indent=2), encoding="utf-8")
 
         done = 0
+        stopped: list[str] = []
 
         async def ask(p):
             nonlocal done
+            if stopped:  # limit already reached: do not start new interviews
+                return None
             try:
                 a = await interview(study, p, chat)
-            except BudgetExceeded:
-                raise
+            except BudgetExceeded as e:
+                # Keep the answers already collected; the others return None.
+                stopped.append(str(e))
+                return None
             except Exception as e:  # one bad answer should not sink the study
                 a = {"error": str(e)[:200]}
             done += 1
@@ -155,6 +160,8 @@ async def run_study(
             return a
 
         answers = await asyncio.gather(*[ask(p) for p in personas])
+        if stopped:
+            partial = stopped[0]
     except BudgetExceeded as e:
         partial = str(e)
 

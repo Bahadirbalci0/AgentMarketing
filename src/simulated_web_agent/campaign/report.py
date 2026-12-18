@@ -166,6 +166,7 @@ def _pct_en(x: Optional[float]) -> str:
 def _money(x: Optional[float], cur: str) -> str:
     if x is None:
         return "–"
+    cur = escape(cur)
     return f"{x:,.0f} {cur}" if x >= 100 else f"{x:,.2f} {cur}"
 
 
