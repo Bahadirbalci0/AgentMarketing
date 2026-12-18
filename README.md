@@ -24,6 +24,7 @@ What has been done to cut cost per run:
 - Memory importance is scored in batches of 20 memories per call instead of one call per memory.
 - System prompts are marked for prompt caching on Anthropic and Bedrock, so repeated prompts are billed at the cached rate once they are long enough for the model's caching minimum.
 - The action step no longer sends the clickable element list three times.
+- Optional compact page format (`observation_format: "compact"` in `conf/base.yaml`): pages are sent as a lossless outline instead of HTML. Every element id, text and input value is kept; on the pages measured so far it uses 30-45% fewer tokens. It is off by default until it has been compared with HTML on real runs.
 
 ## Roadmap
 
