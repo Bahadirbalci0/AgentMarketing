@@ -14,9 +14,20 @@ AgentMarketing spawns a crowd of simulated users, each with their own background
 4. **Survey.** When the session ends, each persona answers your questionnaire (for example, the System Usability Scale).
 5. **Results.** Logs, action traces, screenshots and survey answers are written to `runs/<timestamp>`.
 
+## Cost tracking
+
+Every model call is counted by purpose (perceive, plan, act, reflect, memory importance, survey, ...). Each session writes `runs/<timestamp>/usage.json`, and batch runs also write `runs/usage_total.json`: calls, input, cached and output tokens, and cost in dollars where the model's price is known.
+
+What has been done to cut cost per run:
+
+- Background reflection runs once per step, not in a loop that keeps calling the model while the agent waits for pages to load. It also stops when the session ends.
+- Memory importance is scored in batches of 20 memories per call instead of one call per memory.
+- System prompts are marked for prompt caching on Anthropic and Bedrock, so repeated prompts are billed at the cached rate once they are long enough for the model's caching minimum.
+- The action step no longer sends the clickable element list three times.
+
 ## Roadmap
 
-- [ ] **Lower cost per run**: stop background reflection from running between steps, send each page once instead of twice, batch memory scoring, prompt caching
+- [ ] **Lower cost per run**: measure the changes above on real runs, send each page once per step instead of three times, compress repeated page sections, move to current, cheaper models
 - [ ] **Budget limit**: a hard spending cap per run, and a cost estimate before you start
 - [ ] **Personas from real data**: build personas from Google Analytics exports, survey or CRM CSVs, with personal data removed on your machine before anything reaches a model
 - [ ] **A/B testing**: run the same personas on two versions of a page and compare completion rate, steps and survey scores
