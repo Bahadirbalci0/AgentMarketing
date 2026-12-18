@@ -20,10 +20,15 @@ from dotenv import load_dotenv
 # from litellm import drop_params, token_counter
 from litellm.router import Router
 
-from . import context
-from .usage import ledger, usage_from_response
+from . import anthropic_provider, context, local_embeddings
+from .usage import BudgetExceeded, ledger, usage_from_response
 
-provider = "openai"  # "openai" or "aws" or "anthropic"
+# "anthropic" (default: Claude API directly, local embeddings, only an
+# ANTHROPIC_API_KEY needed), "openai" or "aws" (both through LiteLLM).
+provider = "anthropic"
+# "local" computes embeddings on this machine; "provider" uses the chat
+# provider's embedding model (OpenAI or Bedrock). Anthropic always uses local.
+embedding_provider = "local"
 
 # Mark the system prompt as a cache breakpoint on providers that support it
 # (Anthropic, Bedrock). Every agent step re-sends the same long system prompts,
@@ -154,9 +159,11 @@ embed_router = Router(
 )
 
 
-load_dotenv()  # load anthropic api key from .env
-anthropic_client = anthropic.Anthropic()
-anthropic_model = "claude-sonnet-4-20250514"
+load_dotenv()  # load API keys from .env
+anthropic_model = anthropic_provider.LARGE_MODEL
+
+# Errors that a retry cannot fix: stop at once instead of paying for retries.
+NON_RETRYABLE = (BudgetExceeded, anthropic_provider.MissingApiKey, anthropic.AuthenticationError, anthropic.PermissionDeniedError, anthropic.NotFoundError, anthropic.BadRequestError)  # fmt: skip
 
 
 def async_retry(times=10):
@@ -169,6 +176,8 @@ def async_retry(times=10):
                 # noinspection PyBroadException
                 try:
                     return await f(*args, **kwargs)
+                except NON_RETRYABLE:
+                    raise
                 except Exception as exc:
                     last_exc = exc
                     print("got exc", exc)
@@ -193,6 +202,8 @@ def retry(times=10):
                 # noinspection PyBroadException
                 try:
                     return f(*args, **kwargs)
+                except NON_RETRYABLE:
+                    raise
                 except Exception as exc:
                     print("got exc", exc)
                     last_exc = exc
@@ -206,6 +217,15 @@ def retry(times=10):
         return wrapper
 
     return func_wrapper
+
+
+def apply_config(cfg) -> None:
+    """Read provider, embedding and budget settings from a Hydra/OmegaConf config."""
+    global provider, embedding_provider
+    provider = cfg.get("llm_provider", provider)
+    embedding_provider = cfg.get("embedding_provider", embedding_provider)
+    budget = cfg.get("budget_usd", None)
+    ledger.budget_usd = float(budget) if budget is not None else None
 
 
 def with_prompt_cache(messages, provider_name=None):
@@ -281,31 +301,41 @@ async def async_chat(
     if context.api_call_manager.get() and log:
         context.api_call_manager.get().request.append(messages)
 
-    router = chat_router if model == "small" else slow_chat_router
-    call_kwargs: Dict[str, Any] = dict(**kwargs)
-    if enable_thinking:
-        router_model = provider + "_thinking"
+    ledger.check_budget()
+    if provider == "anthropic":
+        content, usage = await anthropic_provider.complete(
+            messages,
+            size="small" if model == "small" else "large",
+            purpose=purpose,
+            max_tokens=max_tokens,
+        )
+        # Record before parsing: a call whose JSON fails and is retried was still paid for.
+        ledger.record(purpose, usage)
     else:
-        router_model = provider
-    if json_mode and provider == "openai":
-        call_kwargs["response_format"] = {"type": "json_object"}
-    response = await router.acompletion(
-        model=router_model,
-        messages=with_prompt_cache(messages),
-        max_tokens=max_tokens,
-        drop_params=True,  # do not forward unused params, such as thinking for openai
-        **call_kwargs,
-        tools=None,
-    )
-    # Record before parsing: a call whose JSON fails and is retried was still paid for.
-    ledger.record(purpose, usage_from_response(response))
-    content = response.choices[0].message.get("content", "")
+        router = chat_router if model == "small" else slow_chat_router
+        call_kwargs: Dict[str, Any] = dict(**kwargs)
+        if enable_thinking:
+            router_model = provider + "_thinking"
+        else:
+            router_model = provider
+        if json_mode and provider == "openai":
+            call_kwargs["response_format"] = {"type": "json_object"}
+        response = await router.acompletion(
+            model=router_model,
+            messages=with_prompt_cache(messages),
+            max_tokens=max_tokens,
+            drop_params=True,  # do not forward unused params, such as thinking for openai
+            **call_kwargs,
+            tools=None,
+        )
+        ledger.record(purpose, usage_from_response(response))
+        content = response.choices[0].message.get("content", "")
 
-    finish_reason = response.choices[0].finish_reason
-    if finish_reason != "stop":
-        print("finish_reason:", finish_reason)
-        print("content:", content)
-        print("response:", response)
+        finish_reason = response.choices[0].finish_reason
+        if finish_reason != "stop":
+            print("finish_reason:", finish_reason)
+            print("content:", content)
+            print("response:", response)
     # tokens_used = token_counter(model="openai/gpt-5-mini", text=content)
     # print("Output tokens:", tokens_used)
 
@@ -347,6 +377,16 @@ def chat(
         String output of the LLM model
     """
 
+    ledger.check_budget()
+    if provider == "anthropic":
+        content, usage = asyncio.run(
+            anthropic_provider.complete(
+                messages, size="small" if model == "small" else "large", purpose=purpose
+            )
+        )
+        ledger.record(purpose, usage)
+        return content
+
     router = chat_router if model == "small" else slow_chat_router
     call_kwargs: Dict[str, Any] = dict(**kwargs)
     if enable_thinking:
@@ -381,6 +421,8 @@ async def embed_text(texts: list[str]) -> list[list[float]]:
     Returns:
         List of list[float] representing each of the embedded texts
     """
+    if provider == "anthropic" or embedding_provider == "local":
+        return await local_embeddings.embed(texts)
     try:
         response = await embed_router.aembedding(model=provider, input=texts)
         ledger.record("embedding", usage_from_response(response))
@@ -401,7 +443,7 @@ def chat_anthropic_computer_use(
     """
     Given a system block and JSON messages, return the tool use block generated by the computer use tool
     """
-    response = anthropic_client.beta.messages.create(
+    response = anthropic.Anthropic().beta.messages.create(
         model=model,
         max_tokens=1024,
         tools=[

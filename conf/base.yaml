@@ -92,7 +92,16 @@ survey:
 # LLM CONFIGURATION
 # ============================================================================
 # Large Language Model provider settings
-llm_provider: "aws"     # Provider: "openai" or "aws" or "anthropic"
+# Provider: "anthropic" (default, only ANTHROPIC_API_KEY needed),
+# "openai" (OPENAI_API_KEY) or "aws" (Bedrock credentials).
+llm_provider: "anthropic"
+
+# Embeddings for agent memory: "local" (free, on this machine, default) or
+# "provider" (OpenAI / Bedrock embedding model; not available for anthropic).
+embedding_provider: "local"
+
+# Spending limit in USD for one run; calls stop once it is reached. null = none.
+budget_usd: 5.0
 
 # How pages are sent to the model:
 #   html    - the parser's simplified HTML (original behaviour)

@@ -233,7 +233,7 @@ async def experiment_async(
     cfg = _load_cfg(config_name=config_name)
     if concurrency:
         cfg.environment.browser.user_data_dir = None
-    gpt.provider = cfg.llm_provider
+    gpt.apply_config(cfg)
     print("llm provider: " + cfg.llm_provider)
 
     sem = asyncio.Semaphore(concurrency)

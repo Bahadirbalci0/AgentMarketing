@@ -67,7 +67,7 @@ def test_async_chat_records_usage_by_purpose(monkeypatch):
         sent.update(kwargs)
         return fake_response('{"ok": true}', prompt=1000, completion=50, cache_read=800)
 
-    monkeypatch.setattr(gpt, "provider", "anthropic")
+    monkeypatch.setattr(gpt, "provider", "aws")  # the LiteLLM path
     monkeypatch.setattr(gpt.chat_router, "acompletion", fake_acompletion)
 
     out = asyncio.run(

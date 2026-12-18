@@ -21,6 +21,10 @@ from typing import Any, Optional
 logger = logging.getLogger(__name__)
 
 
+class BudgetExceeded(RuntimeError):
+    """Raised before a model call once the run's spending limit is reached."""
+
+
 @dataclass
 class UsageTotals:
     calls: int = 0
@@ -139,6 +143,8 @@ class _Ledgers:
 
     def __init__(self) -> None:
         self.total = UsageLedger()
+        # Spending limit in USD for the whole process (None = no limit).
+        self.budget_usd: Optional[float] = None
         self.session: ContextVar[Optional[UsageLedger]] = ContextVar(
             "usage_session_ledger", default=None
         )
@@ -148,6 +154,16 @@ class _Ledgers:
         session = self.session.get()
         if session is not None:
             session.record(purpose, totals)
+
+    def spent_usd(self) -> float:
+        return self.total.total().cost_usd
+
+    def check_budget(self) -> None:
+        if self.budget_usd is not None and self.spent_usd() >= self.budget_usd:
+            raise BudgetExceeded(
+                f"Spending limit of ${self.budget_usd:.2f} reached "
+                f"(spent ${self.spent_usd():.4f})"
+            )
 
     def start_session(self) -> UsageLedger:
         session = UsageLedger()
