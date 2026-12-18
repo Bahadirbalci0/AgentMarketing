@@ -1,9 +1,7 @@
 """AgentMarketing local web app.
 
 Run ``uv run agentmarketing`` and the app opens in your browser. It only
-listens on this computer (127.0.0.1). Your Claude API key is stored in the
-.env file of the folder you start it from and is sent nowhere but the
-Claude API.
+listens on this computer (127.0.0.1). API keys are stored in the .env file of the folder you start it from.
 """
 
 from __future__ import annotations
@@ -20,7 +18,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from dotenv import load_dotenv
+from dotenv import load_dotenv, set_key
 from flask import Flask, abort, jsonify, request, send_from_directory
 
 from ..agent import anthropic_provider, gpt
@@ -89,31 +87,48 @@ def report(run: str):
 # ------------------------------------------------------------------ settings
 
 
-def _write_env_key(key: str) -> None:
-    lines = ENV_FILE.read_text(encoding="utf-8").splitlines() if ENV_FILE.exists() else []
-    lines = [line for line in lines if not line.startswith("ANTHROPIC_API_KEY=")]
-    lines.append(f"ANTHROPIC_API_KEY={key}")
-    ENV_FILE.write_text("\n".join(lines) + "\n", encoding="utf-8")
+API_KEYS = {"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY"}
+PROVIDER_ENV = "AGENTMARKETING_WEB_PROVIDER"
+
+
+def selected_provider() -> str:
+    provider = os.environ.get(PROVIDER_ENV, "anthropic")
+    return provider if provider in API_KEYS else "anthropic"
 
 
 @app.get("/api/settings")
 def get_settings():
-    key = os.environ.get("ANTHROPIC_API_KEY", "")
-    return jsonify({"has_key": bool(key), "key_hint": f"…{key[-4:]}" if key else ""})
+    with job_lock:
+        provider = selected_provider()
+        key = os.environ.get(API_KEYS[provider], "")
+    return jsonify(provider=provider, has_key=bool(key), key_hint=f"…{key[-4:]}" if key else "")
 
 
 @app.post("/api/settings")
 def set_settings():
-    data = request.get_json(force=True) or {}
-    key = str(data.get("api_key", "")).strip()
-    if not key:
-        return jsonify({"error": "empty key"}), 400
+    data = request.get_json(force=True)
+    if not isinstance(data, dict):
+        return jsonify(error="invalid settings"), 400
+    provider = data.get("provider", "anthropic")
+    if not isinstance(provider, str) or provider not in API_KEYS:
+        return jsonify(error="invalid provider"), 400
+    key = data.get("api_key", "")
+    if not isinstance(key, str):
+        return jsonify(error="invalid key"), 400
+    key = key.strip()
     if any(c.isspace() for c in key) or len(key) > 300:
-        return jsonify({"error": "invalid key"}), 400
-    _write_env_key(key)
-    os.environ["ANTHROPIC_API_KEY"] = key
-    anthropic_provider.reset_client()
-    return jsonify({"ok": True})
+        return jsonify(error="invalid key"), 400
+    with job_lock:
+        if any(job["status"] == "running" for job in jobs.values()):
+            return jsonify(error="busy"), 409
+        if key:
+            set_key(ENV_FILE, API_KEYS[provider], key)
+            os.environ[API_KEYS[provider]] = key
+            if provider == "anthropic":
+                anthropic_provider.reset_client()
+        set_key(ENV_FILE, PROVIDER_ENV, provider)
+        os.environ[PROVIDER_ENV] = provider
+    return jsonify(ok=True)
 
 
 # ---------------------------------------------------------------------- jobs
@@ -134,18 +149,20 @@ def estimate():
         obj = _parse(data.get("kind"), data.get("params") or {})
     except Exception as e:
         return jsonify({"error": str(e)}), 400
+    if selected_provider() == "openai":
+        return jsonify(None)  # Existing estimates use Claude pricing.
     est = estimate_campaign(obj) if isinstance(obj, Study) else estimate_site(obj)
     return jsonify(est)
 
 
-def _run_job(job_id: str, obj, budget: float) -> None:
+def _run_job(job_id: str, obj, budget: float, provider: str) -> None:
     job = jobs[job_id]
 
     def progress(evt: dict) -> None:
         job["progress"] = evt
 
     try:
-        gpt.provider = "anthropic"
+        gpt.provider = provider
         gpt.embedding_provider = "local"
         ledger.start_job(budget)
         kind = "campaign" if isinstance(obj, Study) else "site"
@@ -170,8 +187,6 @@ def _run_job(job_id: str, obj, budget: float) -> None:
 @app.post("/api/jobs")
 def start_job():
     data = request.get_json(force=True) or {}
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        return jsonify({"error": "no_key"}), 400
     try:
         obj = _parse(data.get("kind"), data.get("params") or {})
         budget = float(data.get("budget_usd", 2))
@@ -180,6 +195,9 @@ def start_job():
     except Exception as e:
         return jsonify({"error": str(e)}), 400
     with job_lock:
+        provider = selected_provider()
+        if not os.environ.get(API_KEYS[provider]):
+            return jsonify(error="no_key"), 400
         if any(j["status"] == "running" for j in jobs.values()):
             return jsonify({"error": "busy"}), 409
         finished = [k for k, j in jobs.items() if j["status"] != "running"]
@@ -187,7 +205,7 @@ def start_job():
             del jobs[k]  # dicts keep insertion order: oldest first
         job_id = uuid.uuid4().hex
         jobs[job_id] = {"id": job_id, "kind": data.get("kind"), "status": "running", "progress": {}}
-    threading.Thread(target=_run_job, args=(job_id, obj, budget), daemon=True).start()
+    threading.Thread(target=_run_job, args=(job_id, obj, budget, provider), daemon=True).start()
     return jsonify({"id": job_id})
 
 

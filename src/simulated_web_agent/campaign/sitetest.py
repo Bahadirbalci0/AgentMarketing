@@ -153,6 +153,7 @@ async def run_site_test(
             return await experiment_async(
                 agents=agents, start_url=start_url, max_steps=max_steps,
                 concurrency=min(3, len(agents)), on_progress=on_progress,
+                apply_llm_config=False,
             )  # fmt: skip
 
     ping({"phase": "sessions", "done": 0, "total": len(personas)})
@@ -235,6 +236,7 @@ L = {
         "yes": "Evet", "partly": "Kısmen", "no": "Hayır", "ease": "Kolaylık (1-5)", "steps": "Ortalama adım",
         "summary": "Özet", "problems": "Sorunlar", "fixes": "Öneriler", "positives": "İyi olanlar",
         "per_persona": "Persona bazında", "persona": "Persona", "confusing": "Kafa karıştıran", "cost": "Bu raporun maliyeti",
+        "session_error": "Tarayıcı oturumu hata nedeniyle sona erdi.",
         "partial": "Harcama limitine ulaşıldı; rapor toplanan verilerden üretildi.",
         "disclaimer": "Bu oturumlar yapay zekâ personalarının gerçek bir tarayıcıda yaptığı denemelerdir, gerçek kullanıcılar değildir. Sorunları erken ve ucuza bulmak için kullanın, önemli kararları gerçek kullanıcılarla doğrulayın.",
     },
@@ -243,6 +245,7 @@ L = {
         "yes": "Yes", "partly": "Partly", "no": "No", "ease": "Ease (1-5)", "steps": "Average steps",
         "summary": "Summary", "problems": "Problems", "fixes": "Fixes", "positives": "What worked",
         "per_persona": "Per persona", "persona": "Persona", "confusing": "Confusing", "cost": "Cost of this report",
+        "session_error": "The browser session ended with an error.",
         "partial": "The spending limit was reached; the report uses the data collected so far.",
         "disclaimer": "These sessions were run by AI personas in a real browser, not by real users. Use them to find problems early and cheaply, and confirm important decisions with real users.",
     },
@@ -259,6 +262,8 @@ def render_site_report(test: SiteTest, stats, summary, sessions, usage, partial)
     h.append(f"<p><b>{escape(t['task'])}:</b> {escape(test.task)}</p><p class='note'>{escape(t['disclaimer'])}</p>")
     if partial:
         h.append(f"<p class='note warn'>{escape(t['partial'])}</p>")
+    if stats["errors"]:
+        h.append(f"<p class='note warn'>{escape(t['session_error'])} ({stats['errors']}/{stats['sessions']})</p>")
     h.append("<div class='kpis'>")
     for k in ("yes", "partly", "no"):
         h.append(f"<div class='kpi'>{escape(t['completed'])}: {escape(t[k])}<b>{pct(stats['completed'][k] / n)}</b></div>")
@@ -284,7 +289,8 @@ def render_site_report(test: SiteTest, stats, summary, sessions, usage, partial)
         p, d = s["persona"], s.get("debrief") or {}
         who = ", ".join(str(x) for x in (p.get("name"), p.get("age"), p.get("occupation")) if x)
         quote = f"<div class='muted'>“{escape(d['quote'])}”</div>" if d.get("quote") else ""
-        h.append(f"<tr><td>{escape(who)}{quote}</td><td>{escape(t.get(d.get('completed') or '', '–'))}</td><td class='num'>{d.get('ease') or '–'}</td><td class='num'>{s['steps']}</td></tr>")
+        outcome = t["session_error"] if s["error"] else t.get(d.get("completed") or "", "–")
+        h.append(f"<tr><td>{escape(who)}{quote}</td><td>{escape(outcome)}</td><td class='num'>{d.get('ease') or '–'}</td><td class='num'>{s['steps']}</td></tr>")
     h.append("</table></section>")
     tot = usage.get("total", {})
     h.append(f"<p class='muted'>{escape(t['cost'])}: ${tot.get('cost_usd', 0):.4f} · {tot.get('calls', 0)}</p></main></body></html>")

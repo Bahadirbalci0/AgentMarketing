@@ -4,7 +4,8 @@ const I18N = {
   tr: {
     tagline: "yapay zekâ müşteri paneliyle fikrini test et",
     tab_campaign: "Kampanya / Fikir", tab_site: "Site testi", tab_reports: "Raporlar", tab_settings: "Ayarlar",
-    nokey: "Başlamak için Claude API anahtarını ekle.", nokey_link: "Ayarlar",
+    estimate_unavailable: "OpenAI için maliyet tahmini yok.",
+    nokey: "Başlamak için seçili sağlayıcının API anahtarını ekle.", nokey_link: "Ayarlar",
     campaign_title: "Kampanya ve fikir testi",
     campaign_lead: "Ürününü ya da kampanyanı ve hedef kitleni anlat. Yapay zekâ personalarından oluşan bir panel fiyat, zamanlama, mesaj ve kanallar hakkında görüş bildirir; sonunda bir rapor alırsın.",
     f_product: "Ürün / kampanya adı", ph_product: "Örn. Aylık kahve aboneliği",
@@ -29,12 +30,12 @@ const I18N = {
     permission: "Bu sayfa benim ya da test etmek için iznim var.",
     reports_title: "Raporlar", no_reports: "Henüz rapor yok.",
     settings_title: "Ayarlar",
-    key_help: "AgentMarketing, Claude modellerini senin API anahtarınla çalıştırır. Yalnızca kullandığın kadar ödersin; 40 kişilik bir kampanya testi genellikle birkaç sentten azdır.",
-    key_step1: "platform.claude.com adresinde hesap aç ve küçük bir kredi yükle.",
-    key_step2: "API Keys bölümünden yeni bir anahtar oluştur.",
-    key_step3: "Anahtarı aşağıya yapıştır ve kaydet.",
-    save: "Kaydet", key_saved: "Anahtar kaydedildi", key_set: (h) => `Kayıtlı anahtar: ${h}`, key_none: "Kayıtlı anahtar yok.",
-    key_privacy: "Anahtar yalnızca bu bilgisayarda, uygulamayı başlattığın klasördeki .env dosyasında saklanır ve sadece Claude API'ye gönderilir.",
+    key_help: "Kampanya ve site testleri için bir model sağlayıcısı seç.",
+    key_step1: "API anahtarını platform.claude.com veya platform.openai.com üzerinden oluştur.",
+    key_step2: "Aşağıdan sağlayıcını seç.",
+    key_step3: "Anahtarını yapıştır ve kaydet. Kayıtlı anahtarı kullanmak için alanı boş bırak.",
+    provider: "Sağlayıcı", api_key: "API anahtarı", save: "Kaydet", key_set: (h) => `Kayıtlı anahtar: ${h}`, key_none: "Kayıtlı anahtar yok.",
+    key_privacy: "Anahtar bu bilgisayardaki .env dosyasında saklanır ve yalnızca ilgili sağlayıcıya gönderilir.",
     running: "Çalışıyor…", done: "Tamamlandı", failed: "Hata",
     phases: { personas: "Personalar oluşturuluyor", interviews: "Personalarla görüşülüyor", sessions: "Personalar siteyi geziyor", debrief: "Personalardan geri bildirim alınıyor", summary: "Özet yazılıyor", done: "Rapor hazır" },
     open_report: "Raporu yeni sekmede aç", cost: (c) => `Maliyet: $${c.toFixed(4)}`,
@@ -45,7 +46,8 @@ const I18N = {
   en: {
     tagline: "test your idea with an AI customer panel",
     tab_campaign: "Campaign / Idea", tab_site: "Site test", tab_reports: "Reports", tab_settings: "Settings",
-    nokey: "Add your Claude API key to get started.", nokey_link: "Settings",
+    estimate_unavailable: "Cost estimates are unavailable for OpenAI.",
+    nokey: "Add an API key for the selected provider to get started.", nokey_link: "Settings",
     campaign_title: "Campaign and idea test",
     campaign_lead: "Describe your product or campaign and your audience. A panel of AI personas gives its view on price, timing, messages and channels, and you get a report.",
     f_product: "Product / campaign name", ph_product: "e.g. Monthly coffee subscription",
@@ -70,12 +72,12 @@ const I18N = {
     permission: "This page is mine or I have permission to test it.",
     reports_title: "Reports", no_reports: "No reports yet.",
     settings_title: "Settings",
-    key_help: "AgentMarketing runs Claude models with your API key. You pay only for what you use; a 40-persona campaign test usually costs less than a few cents.",
-    key_step1: "Create an account at platform.claude.com and add a small amount of credit.",
-    key_step2: "Create a new key under API Keys.",
-    key_step3: "Paste the key below and save.",
-    save: "Save", key_saved: "Key saved", key_set: (h) => `Saved key: ${h}`, key_none: "No key saved.",
-    key_privacy: "The key is stored only on this computer, in the .env file of the folder you started the app from, and is sent only to the Claude API.",
+    key_help: "Choose a model provider for campaign and site tests.",
+    key_step1: "Create an API key at platform.claude.com or platform.openai.com.",
+    key_step2: "Select your provider below.",
+    key_step3: "Paste your key and save. Leave the field blank to reuse a saved key.",
+    provider: "Provider", api_key: "API key", save: "Save", key_set: (h) => `Saved key: ${h}`, key_none: "No key saved.",
+    key_privacy: "The key is saved in the local .env file and sent to its provider.",
     running: "Running…", done: "Done", failed: "Error",
     phases: { personas: "Creating personas", interviews: "Interviewing personas", sessions: "Personas are using the site", debrief: "Collecting feedback", summary: "Writing the summary", done: "Report ready" },
     open_report: "Open report in a new tab", cost: (c) => `Cost: $${c.toFixed(4)}`,
@@ -147,7 +149,7 @@ function updateEstimates() {
   clearTimeout(estTimer);
   estTimer = setTimeout(() => {
     const p = campaignParams();
-    const est = (kind, params, el) => api("/api/estimate", { kind, params }).then((e) => { el.textContent = t("est")(e); }).catch(() => { el.textContent = ""; });
+    const est = (kind, params, el) => api("/api/estimate", { kind, params }).then((e) => { el.textContent = e ? t("est")(e) : t("estimate_unavailable"); }).catch(() => { el.textContent = ""; });
     est("campaign", { ...p, product_name: p.product_name || "x", product_description: p.product_description || "x", audience: p.audience || "x", ask_concepts: false }, $("#campaign-estimate"));
     const s = siteParams();
     est("site", { ...s, url: s.url || "https://example.com", task: s.task || "x", audience: s.audience || "x" }, $("#site-estimate"));
@@ -156,6 +158,7 @@ function updateEstimates() {
 
 async function loadSettings() {
   const s = await api("/api/settings");
+  $("#settings-form").elements.provider.value = s.provider;
   $("#key-status").textContent = s.has_key ? t("key_set")(s.key_hint) : t("key_none");
   $("#nokey").classList.toggle("hidden", s.has_key);
 }
@@ -250,8 +253,15 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#settings-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const input = e.target.elements.api_key;
-    try { await api("/api/settings", { api_key: input.value }); input.value = ""; await loadSettings(); $("#key-status").textContent = t("key_saved"); setTimeout(loadSettings, 1500); }
-    catch (err) { $("#key-status").textContent = err.message; }
+    const provider = e.target.elements.provider.value;
+    try {
+      await api("/api/settings", { provider, api_key: input.value });
+      input.value = "";
+      await loadSettings();
+      updateEstimates();
+    } catch (err) {
+      $("#key-status").textContent = err.message === "busy" ? t("busy") : err.message;
+    }
   });
   applyLang();
 });

@@ -15,14 +15,14 @@ AgentMarketing is a free, open-source app that runs on your computer. Describe w
 
 | | Hosted synthetic research tools | AgentMarketing |
 |---|---|---|
-| Price | Monthly or yearly plans, from about $10/month up to $12,500/year | Free; you pay only Claude API usage |
-| Where data goes | The vendor's servers | Stays on your computer; only prompts go to the Claude API |
+| Price | Monthly or yearly plans, from about $10/month up to $12,500/year | Free; you pay for API usage |
+| Where data goes | The vendor's servers | Stays on your computer; prompts go to the selected API provider |
 | Language | Mostly English | Turkish and English |
 | Source | Closed | Open (MIT) |
 
 ## Get started
 
-You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and a Claude API key.
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and an Anthropic or OpenAI API key.
 
 ```bash
 git clone https://github.com/Bahadirbalci0/AgentMarketing.git
@@ -30,7 +30,7 @@ cd AgentMarketing
 uv run agentmarketing
 ```
 
-The app opens in your browser at `http://127.0.0.1:8765`. Go to **Settings**, paste your Claude API key and save. That is all: no AWS or OpenAI account is needed.
+The app opens in your browser at `http://127.0.0.1:8765`. Go to **Settings**, select **Anthropic (Claude)** or **OpenAI**, paste that provider’s API key, and save.
 
 **Getting a Claude API key:** create an account at [platform.claude.com](https://platform.claude.com), add a small amount of credit, and create a key under *API Keys*. A Claude Pro or Max subscription does not include API access; the API is billed separately, by usage.
 
