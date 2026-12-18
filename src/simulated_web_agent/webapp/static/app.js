@@ -51,6 +51,7 @@ const I18N = {
     tpl_timing_q: "Ne tür bir teklif ya da an seni hemen harekete geçirir?",
     tpl_name: "İsim veya slogan testi", tpl_name_d: "2-5 isim veya sloganı karşılaştır; seçeneklerini aşağıya her satıra bir tane yaz.",
     tpl_name_q: "Hangisini bir arkadaşına anlatması en kolay?",
+    chat_open: "Personalarla konuş", chat_title: "Personalarla konuş", chat_close: "Kapat", chat_back: "← Personalar", chat_send: "Gönder", chat_ph: "Örn. Neden pahalı buldun?", chat_note: "Bunlar gerçek kişiler değil, yapay zekâ personaları; cevaplar simülasyondur.", chat_empty: "Bu çalışmada konuşulabilecek persona yok.", chat_wb: { yes: "alır", maybe: "belki", no: "almaz" }, chat_cost: (last, total) => `Son cevap: $${last.toFixed(4)} · sohbet toplamı: $${total.toFixed(4)}`, chat_thinking: "Yazıyor…",
   },
   en: {
     tagline: "test your idea with an AI customer panel",
@@ -102,6 +103,7 @@ const I18N = {
     tpl_timing_q: "What kind of offer or moment would make you act right away?",
     tpl_name: "Name or slogan test", tpl_name_d: "Compare 2-5 names or slogans; write your options below, one per line.",
     tpl_name_q: "Which one would be easiest to tell a friend about?",
+    chat_open: "Chat with personas", chat_title: "Chat with personas", chat_close: "Close", chat_back: "← Personas", chat_send: "Send", chat_ph: "e.g. Why did you find it expensive?", chat_note: "These are AI personas, not real people; the answers are simulated.", chat_empty: "No personas to chat with in this study.", chat_wb: { yes: "would buy", maybe: "maybe", no: "would not buy" }, chat_cost: (last, total) => `Last reply: $${last.toFixed(4)} · chat total: $${total.toFixed(4)}`, chat_thinking: "Typing…",
   },
 };
 
@@ -219,6 +221,7 @@ async function loadReports() {
     const right = document.createElement("div");
     right.className = "muted";
     right.textContent = it.date + (it.cost != null ? ` · $${Number(it.cost).toFixed(4)}` : "");
+    if (it.kind === "campaign") right.append(" · ", chatButton(it.run));
     row.append(left, right);
     box.append(row);
   }
@@ -270,11 +273,109 @@ async function poll(id, button) {
   const info = document.createElement("p");
   const a = document.createElement("a"); a.href = j.report; a.target = "_blank"; a.textContent = t("open_report");
   info.append(a, document.createTextNode(` · ${t("cost")(j.cost || 0)}`));
+  if (j.kind === "campaign") info.append(" · ", chatButton(j.report.split("/")[2]));
   const frame = document.createElement("iframe"); frame.className = "report"; frame.src = j.report;
   res.append(info, frame);
 }
 
+// ------------------------------------------------------------- persona chat
+// History lives here only; the server is stateless and keeps at most 20 messages.
+
+const CHAT_MAX_MESSAGES = 20;
+const chat = { run: null, persona: null, messages: [], total: 0 };
+
+function chatButton(run) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "link"; b.textContent = t("chat_open");
+  b.addEventListener("click", () => openChat(run));
+  return b;
+}
+
+async function openChat(run) {
+  Object.assign(chat, { run, persona: null, messages: [], total: 0 });
+  const section = $("#chat");
+  section.classList.remove("hidden");
+  $("#chat-box").classList.add("hidden");
+  const list = $("#chat-personas");
+  list.classList.remove("hidden");
+  list.textContent = "";
+  section.scrollIntoView({ behavior: "smooth" });
+  let personas = [];
+  try { personas = await api(`/api/runs/${encodeURIComponent(run)}/personas`); } catch { /* shown as empty */ }
+  if (chat.run !== run) return;
+  if (!personas.length) { list.textContent = t("chat_empty"); return; }
+  for (const p of personas) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "persona-row";
+    const name = document.createElement("b"); name.textContent = p.name;
+    const info = document.createElement("span"); info.className = "muted";
+    info.textContent = [p.age, p.occupation, p.city].filter((x) => x != null && x !== "").join(" · ");
+    const wb = document.createElement("span"); wb.className = `wb wb-${p.would_buy}`;
+    wb.textContent = t("chat_wb")[p.would_buy] || "–";
+    b.append(name, info, wb);
+    b.addEventListener("click", () => selectPersona(p));
+    list.append(b);
+  }
+}
+
+function selectPersona(p) {
+  Object.assign(chat, { persona: p, messages: [], total: 0 });
+  $("#chat-personas").classList.add("hidden");
+  $("#chat-box").classList.remove("hidden");
+  $("#chat-who").textContent = `${p.name}${p.age ? `, ${p.age}` : ""}${p.occupation ? ` · ${p.occupation}` : ""}`;
+  $("#chat-log").textContent = "";
+  $("#chat-status").textContent = p.quote ? `“${p.quote}”` : "";
+  $("#chat-form").elements.q.focus();
+}
+
+function chatLine(role, text) {
+  const div = document.createElement("div");
+  div.className = `msg msg-${role}`;
+  div.textContent = text;
+  $("#chat-log").append(div);
+  div.scrollIntoView({ block: "nearest" });
+}
+
+async function sendChat(e) {
+  e.preventDefault();
+  const form = e.target;
+  const text = form.elements.q.value.trim();
+  const button = $("button[type=submit]", form);
+  if (!text || !chat.persona || button.disabled) return;
+  const { run, persona } = chat;
+  button.disabled = true;
+  chat.messages.push({ role: "user", content: text });
+  chatLine("user", text);
+  form.elements.q.value = "";
+  $("#chat-status").textContent = t("chat_thinking");
+  try {
+    // History is user/assistant pairs plus the new question (odd length), so
+    // an odd-sized cut of the newest turns still starts with the user.
+    const r = await api("/api/chat", { run, persona_id: persona.id, messages: chat.messages.slice(-(CHAT_MAX_MESSAGES - 1)) });
+    if (chat.persona !== persona) return;
+    chat.messages.push({ role: "assistant", content: r.reply });
+    chat.total += r.cost_usd || 0;
+    chatLine("assistant", r.reply);
+    $("#chat-status").textContent = t("chat_cost")(r.cost_usd || 0, chat.total);
+  } catch (err) {
+    if (chat.persona !== persona) return;
+    chat.messages.pop();  // let the user resend it
+    $("#chat-log").lastChild?.remove();
+    form.elements.q.value = text;
+    $("#chat-status").textContent = err.message === "busy" ? t("busy") : err.message === "no_key" ? t("no_key_err") : err.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function initChat() {
+  $("#chat-close").addEventListener("click", () => { chat.run = chat.persona = null; $("#chat").classList.add("hidden"); });
+  $("#chat-back").addEventListener("click", () => { chat.persona = null; $("#chat-box").classList.add("hidden"); $("#chat-personas").classList.remove("hidden"); });
+  $("#chat-form").addEventListener("submit", sendChat);
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+  initChat();
   $$(".tab").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
   $$("[data-goto]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); showTab(a.dataset.goto); }));
   $("#lang").addEventListener("change", (e) => { lang = e.target.value; localStorage.setItem("am_lang", lang); applyLang(); });

@@ -154,6 +154,11 @@ def estimate():
     return jsonify({**est, "provider": provider})
 
 
+def _use_provider(provider: str) -> None:
+    gpt.provider = provider
+    gpt.embedding_provider = "local"
+
+
 def _run_job(job_id: str, obj, budget: float, provider: str) -> None:
     job = jobs[job_id]
 
@@ -161,8 +166,7 @@ def _run_job(job_id: str, obj, budget: float, provider: str) -> None:
         job["progress"] = evt
 
     try:
-        gpt.provider = provider
-        gpt.embedding_provider = "local"
+        _use_provider(provider)
         ledger.start_job(budget)
         kind = "campaign" if isinstance(obj, Study) else "site"
         out_dir = RUNS / f"{kind}_{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}_{job_id[:4]}"
@@ -240,6 +244,155 @@ def list_reports():
                 }
             )
     return jsonify(items[:100])
+
+
+# -------------------------------------------------------------- persona chat
+
+MAX_CHAT_MESSAGES = 20
+MAX_CHAT_CHARS = 2000
+
+CHAT_SYSTEM = """You are role-playing one participant of a simulated customer panel. You are not a real person: you are an AI persona with the profile below.
+
+Your profile:
+{profile}
+
+Earlier in the study you were shown this product or campaign:
+{product}
+
+Your earlier answers in the study (JSON):
+{answers}{questions}
+
+Now the researcher asks you follow-up questions. Answer:
+- in first person, as this persona, in {language_name};
+- briefly (a few sentences) and honestly, including doubts and objections;
+- consistently with your earlier answers; if you change your mind, say why;
+- without inventing facts about the product beyond the description above. If you do not know something, say so."""
+
+
+def _campaign_folder(run: str) -> Path:
+    """The folder of a finished campaign run, or 404."""
+    runs = RUNS.resolve()
+    folder = (RUNS / run).resolve()
+    if (
+        not run.startswith("campaign_")
+        or folder.parent != runs
+        or not all((folder / f).exists() for f in ("study.json", "personas.json", "answers.json"))
+    ):
+        abort(404)
+    return folder
+
+
+def _load_campaign(folder: Path) -> tuple[dict, list[dict], dict[Any, dict]]:
+    def read(name: str):
+        return json.loads((folder / name).read_text(encoding="utf-8"))
+
+    answers = {a.get("persona_id"): a for a in read("answers.json") if isinstance(a, dict)}
+    return read("study.json"), read("personas.json"), answers
+
+
+def _chat_prompt(study: dict, persona: dict, answer: dict) -> str:
+    profile = {k: v for k, v in persona.items() if k not in ("id", "slot")}
+    earlier = {k: v for k, v in answer.items() if k != "persona_id"}
+    extra = {}
+    if study.get("concepts"):
+        extra["concepts"] = {f"C{i + 1}": c for i, c in enumerate(study["concepts"])}
+    if study.get("custom_questions"):
+        extra["custom"] = {f"q{i + 1}": q for i, q in enumerate(study["custom_questions"])}
+
+    def dump(x: Any) -> str:
+        return json.dumps(x, ensure_ascii=False, indent=1)
+
+    return CHAT_SYSTEM.format(
+        profile=dump(profile),
+        product=dump(
+            {
+                "name": study.get("product_name"),
+                "description": study.get("product_description"),
+                "category": study.get("category"),
+                "country": study.get("country"),
+                "currency": study.get("currency"),
+            }
+        ),
+        answers=dump(earlier),
+        questions=f"\n\nKeys used in those answers:\n{dump(extra)}" if extra else "",
+        language_name="Turkish" if study.get("language", "tr") == "tr" else "English",
+    )
+
+
+def _valid_history(messages: Any) -> bool:
+    return (
+        isinstance(messages, list)
+        and 0 < len(messages) <= MAX_CHAT_MESSAGES
+        and all(
+            isinstance(m, dict)
+            and m.get("role") in ("user", "assistant")
+            and isinstance(m.get("content"), str)
+            and m["content"].strip() != ""
+            and len(m["content"]) <= MAX_CHAT_CHARS
+            for m in messages
+        )
+        and messages[-1]["role"] == "user"
+    )
+
+
+async def _ask_persona(system: str, messages: list[dict]) -> tuple[str, float]:
+    session = ledger.start_session()  # this call's own usage, for its cost
+    reply = await gpt.async_chat(
+        [{"role": "system", "content": system}, *messages],
+        model="small",
+        max_tokens=4000,
+        purpose="persona_chat",
+    )
+    return reply.strip(), session.total().cost_usd
+
+
+@app.get("/api/runs/<run>/personas")
+def run_personas(run: str):
+    study, personas, answers = _load_campaign(_campaign_folder(run))
+    items = []
+    for p in personas:
+        a = answers.get(p.get("id"))
+        if a is None:  # no answers (failed or past the spending limit): not in the report
+            continue
+        items.append(
+            {
+                "id": p.get("id"),
+                **{k: p.get(k) for k in ("name", "age", "occupation", "city", "segment")},
+                "would_buy": a.get("would_buy"),
+                "quote": a.get("quote"),
+            }
+        )
+    return jsonify(items)
+
+
+@app.post("/api/chat")
+def persona_chat():
+    data = request.get_json(force=True)
+    if not isinstance(data, dict) or not isinstance(data.get("run"), str):
+        return jsonify(error="invalid request"), 400
+    if not _valid_history(data.get("messages")):
+        return jsonify(error="invalid messages"), 400
+    study, personas, answers = _load_campaign(_campaign_folder(data["run"]))
+    persona_id = data.get("persona_id")
+    persona = next((p for p in personas if p.get("id") == persona_id), None)
+    if persona is None or persona_id not in answers:
+        abort(404)
+    with job_lock:
+        provider = selected_provider()
+        if not os.environ.get(API_KEYS[provider]):
+            return jsonify(error="no_key"), 400
+        if any(j["status"] == "running" for j in jobs.values()):
+            return jsonify(error="busy"), 409
+        _use_provider(provider)
+        # The ledger still holds the last job's spending limit; it must not
+        # block chat. The next job sets its own limit again.
+        ledger.budget_usd = None
+    messages = [{"role": m["role"], "content": m["content"]} for m in data["messages"]]
+    try:
+        reply, cost = asyncio.run(_ask_persona(_chat_prompt(study, persona, answers[persona_id]), messages))
+    except Exception as e:
+        return jsonify(error=str(e)[:300]), 502
+    return jsonify(reply=reply, cost_usd=cost)
 
 
 def main() -> None:

@@ -35,6 +35,7 @@ EFFORT_BY_PURPOSE: dict[str, str] = {
     "wonder": "low",
     "persona": "low",
     "campaign_answer": "low",
+    "persona_chat": "low",
     "survey": "medium",
     "act": "medium",
     "plan": "medium",
