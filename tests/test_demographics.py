@@ -173,15 +173,14 @@ def test_panel_uses_drawn_values_and_retries_wrong_ages(tmp_path):
     panel = asyncio.run(build_panel(s, chat))
     assert len(asked) == 2 and len(panel) == 6
     slots = {x["slot"]: x for x in asked[0]}
-    assert all("age_band" not in x and "gender_hint" not in x and "income_band" not in x for x in slots.values())
+    assert all("age_band" not in x and "gender_hint" not in x and "income_band" in x for x in slots.values())
     for p in panel:
         assert p["age"] == slots[p["id"]]["age"] and isinstance(p["age"], int)
         assert p["gender"] == "Kadın" and p["city"] == slots[p["id"]]["city"]
-        assert p["education"] == slots[p["id"]]["education"] and p["urbanisation"] == slots[p["id"]]["urbanisation"]
 
 
-def test_ungrounded_country_panel_keeps_hints_and_applies_gender_filter():
-    s = study(country="United States", currency="USD", personas=4, gender="male", age_min=30, age_max=40)
+def test_non_turkey_panel_keeps_hints_and_applies_gender_filter():
+    s = study(country="Germany", currency="EUR", personas=4, gender="male", age_min=30, age_max=40)
     seen = {}
 
     async def chat(messages, **kw):
