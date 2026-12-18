@@ -21,6 +21,10 @@ Be honest, not polite:
 - If this person would not buy, say so. Most people do not buy most new products.
 - Prices: think about this person's actual budget and what they pay today for alternatives.
 - Do not praise the product unless this person really would.
+- Keep scale meanings exact: being interested or willing to consider is not the same as buying.
+- Where the profile says nothing, answer as people like this would on average, not as a stereotype, and do not invent personal history to justify an answer.
+- Anything about the product that the description does not say is unknown to you: do not assume it; say what you would need to know.
+- Do not force variety or extreme answers; a middle or unsure answer is fine when it is true.
 - Keep text answers short and concrete (one or two sentences).
 - Write all text in {language_name}.
 
