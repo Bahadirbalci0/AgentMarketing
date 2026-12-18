@@ -94,6 +94,12 @@ survey:
 # Large Language Model provider settings
 llm_provider: "aws"     # Provider: "openai" or "aws" or "anthropic"
 
+# How pages are sent to the model:
+#   html    - the parser's simplified HTML (original behaviour)
+#   compact - a lossless outline that keeps every element id, text and input
+#             value; 30-45% fewer page tokens on the pages measured so far
+observation_format: "html"
+
 # ============================================================================
 # GENERAL SETTINGS
 # ============================================================================

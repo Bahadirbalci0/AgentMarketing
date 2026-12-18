@@ -12,6 +12,7 @@ from dotenv import load_dotenv
 from hydra import compose, initialize, initialize_config_dir
 from omegaconf import DictConfig
 
+from ..agent import agent as agent_module
 from ..agent import context, gpt
 from ..agent.usage import ledger
 from ..executor.env import WebAgentEnv  # Playwright env
@@ -62,6 +63,7 @@ async def _run_for_persona_and_intent(
     )
     context.run_path.set(trace_dir)
     session_usage = ledger.start_session()
+    agent_module.observation_format = cfg.get("observation_format", "html")
     steps_taken = 0
     policy = None
 

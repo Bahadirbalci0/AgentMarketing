@@ -5,6 +5,7 @@ import logging
 import time
 from typing import Optional, Union
 
+from ..executor.compact import FORMAT_NOTE, compact_html
 from . import context, gpt
 from .gpt import async_chat, load_prompt
 from .memory import Action, Memory, MemoryPiece, Observation, Plan, Reflection, Thought
@@ -16,6 +17,20 @@ PLANNING_PROMPT = load_prompt("planning")
 ACTION_PROMPT = load_prompt("action")
 FEEDBACK_PROMPT = load_prompt("feedback")
 logger = logging.getLogger(__name__)
+
+# How the page is sent to the model: "html" (the parser's HTML, as before) or
+# "compact" (a lossless outline, 30-45% fewer tokens, see executor/compact.py).
+# Set from the config key observation_format.
+observation_format = "html"
+
+
+def page_for_model(html: str) -> str:
+    return compact_html(html) if observation_format == "compact" else html
+
+
+def system_prompt(prompt: str) -> str:
+    """Add the page-format note to prompts that receive a page."""
+    return prompt + FORMAT_NOTE if observation_format == "compact" else prompt
 
 
 # context manager to log api calls
@@ -67,7 +82,7 @@ class Agent:
         self.current_plan = None
 
     async def perceive(self, environment):
-        environment_full = json.dumps(environment)
+        environment_full = json.dumps(page_for_model(environment))
 
         for denied_word in self.deny_list:
             environment_full = environment_full.replace(denied_word, "***")
@@ -75,7 +90,7 @@ class Agent:
         logger.info("agent perceiving environment...")
         with LogApiCall():
             request = [
-                {"role": "system", "content": PERCEIVE_PROMPT},
+                {"role": "system", "content": system_prompt(PERCEIVE_PROMPT)},
                 {"role": "user", "content": environment_full},
             ]
             result = await async_chat(
@@ -115,7 +130,7 @@ class Agent:
         with LogApiCall():
             resp = await async_chat(
                 [
-                    {"role": "system", "content": FEEDBACK_PROMPT},
+                    {"role": "system", "content": system_prompt(FEEDBACK_PROMPT)},
                     {
                         "role": "user",
                         "content": json.dumps(
@@ -123,7 +138,7 @@ class Agent:
                                 "persona": self.persona,
                                 "last_action": last_action.raw_action,
                                 "last_plan": last_plan.content,
-                                "observation": obs,
+                                "observation": page_for_model(obs),
                             }
                         ),
                     },
@@ -340,7 +355,7 @@ class Agent:
             ]
             action = await async_chat(
                 [
-                    {"role": "system", "content": ACTION_PROMPT},
+                    {"role": "system", "content": system_prompt(ACTION_PROMPT)},
                     {
                         "role": "user",
                         "content": json.dumps(
@@ -354,7 +369,7 @@ class Agent:
                                 "intent": self.intent,
                                 "plan": self.current_plan.content,
                                 "next_step": self.current_plan.next_step,
-                                "environment": env["html"],
+                                "environment": page_for_model(env["html"]),
                                 "recent_memories": memories,
                             }
                         ),
