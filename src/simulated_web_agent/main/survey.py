@@ -54,7 +54,7 @@ async def run_survey(
                 "content": json.dumps(questionnaire) + "\n" + memory_str,
             },
         ]
-        result_text = await async_chat(request, json_mode=True)
+        result_text = await async_chat(request, json_mode=True, purpose="survey")
         return _safe_json_loads(result_text)
 
     total = len(trace_dirs)

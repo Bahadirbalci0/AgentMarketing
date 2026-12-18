@@ -21,8 +21,16 @@ from dotenv import load_dotenv
 from litellm.router import Router
 
 from . import context
+from .usage import ledger, usage_from_response
 
 provider = "openai"  # "openai" or "aws" or "anthropic"
+
+# Mark the system prompt as a cache breakpoint on providers that support it
+# (Anthropic, Bedrock). Every agent step re-sends the same long system prompts,
+# so cached reads are billed at a fraction of the input price. Prompts shorter
+# than the model's minimum cacheable length are processed normally.
+prompt_caching = True
+CACHING_PROVIDERS = {"anthropic", "aws"}
 
 prompt_dir = Path(__file__).parent.absolute() / "shop_prompts"
 
@@ -47,7 +55,7 @@ chat_router = Router(
         {
             "model_name": "anthropic",
             "litellm_params": {
-                "model": "claude-sonnet-4-20250514",
+                "model": "anthropic/claude-sonnet-4-20250514",
             },
         },
         {
@@ -70,7 +78,7 @@ chat_router = Router(
         {
             "model_name": "anthropic_thinking",
             "litellm_params": {
-                "model": "claude-sonnet-4-20250514",
+                "model": "anthropic/claude-sonnet-4-20250514",
                 "thinking": {
                     "type": "enabled",
                     "budget_tokens": 32000,
@@ -98,7 +106,7 @@ slow_chat_router = Router(
         {
             "model_name": "anthropic",
             "litellm_params": {
-                "model": "claude-sonnet-4-20250514",
+                "model": "anthropic/claude-sonnet-4-20250514",
             },
         },
         {
@@ -118,7 +126,7 @@ slow_chat_router = Router(
         {
             "model_name": "anthropic_thinking",
             "litellm_params": {
-                "model": "claude-sonnet-4-20250514",
+                "model": "anthropic/claude-sonnet-4-20250514",
                 "thinking": {
                     "type": "enabled",
                     "budget_tokens": 32000,
@@ -200,6 +208,33 @@ def retry(times=10):
     return func_wrapper
 
 
+def with_prompt_cache(messages, provider_name=None):
+    """Return messages with a cache breakpoint on the system prompt.
+
+    Only the system message is marked: it is the long, identical prefix that
+    every call of the same kind shares. The volatile part (page, memories)
+    stays after the breakpoint, so it never invalidates the cached prefix.
+    """
+    provider_name = provider_name or provider
+    if not prompt_caching or provider_name not in CACHING_PROVIDERS:
+        return messages
+    out = []
+    for i, m in enumerate(messages):
+        if i == 0 and m.get("role") == "system" and isinstance(m.get("content"), str):
+            m = {
+                **m,
+                "content": [
+                    {
+                        "type": "text",
+                        "text": m["content"],
+                        "cache_control": {"type": "ephemeral"},
+                    }
+                ],
+            }
+        out.append(m)
+    return out
+
+
 def _extract_json_string(text: str) -> str:
     import regex
 
@@ -220,6 +255,7 @@ async def async_chat(
     log=True,
     max_tokens=64000,
     enable_thinking=None,
+    purpose=None,
     **kwargs,
 ):
     """
@@ -236,6 +272,7 @@ async def async_chat(
         log: whether to log the output
         max_tokens: the maximum number of tokens
         enable_thinking: whether to enable thinking, if supported (supported by bedrock and anthropic, not supported by openai)
+        purpose: label used to account tokens and cost in the usage ledger (e.g. "perceive")
 
     Returns:
         A single string object outputted by the LLM.
@@ -254,12 +291,14 @@ async def async_chat(
         call_kwargs["response_format"] = {"type": "json_object"}
     response = await router.acompletion(
         model=router_model,
-        messages=messages,
+        messages=with_prompt_cache(messages),
         max_tokens=max_tokens,
         drop_params=True,  # do not forward unused params, such as thinking for openai
         **call_kwargs,
         tools=None,
     )
+    # Record before parsing: a call whose JSON fails and is retried was still paid for.
+    ledger.record(purpose, usage_from_response(response))
     content = response.choices[0].message.get("content", "")
 
     finish_reason = response.choices[0].finish_reason
@@ -288,7 +327,12 @@ async def async_chat(
 
 @retry()
 def chat(
-    messages, model="small", enable_thinking=None, json_mode=False, **kwargs
+    messages,
+    model="small",
+    enable_thinking=None,
+    json_mode=False,
+    purpose=None,
+    **kwargs,
 ) -> str:
     """
     Returns LLM text completion given list of formatted messages.
@@ -318,10 +362,11 @@ def chat(
     try:
         response = router.completion(
             model=provider,
-            messages=messages,
+            messages=with_prompt_cache(messages),
             drop_params=True,  # do not forward unused params, such as thinking for openai
             **call_kwargs,
         )
+        ledger.record(purpose, usage_from_response(response))
         return response.choices[0].message["content"]
     except Exception as e:
         print(messages)
@@ -338,6 +383,7 @@ async def embed_text(texts: list[str]) -> list[list[float]]:
     """
     try:
         response = await embed_router.aembedding(model=provider, input=texts)
+        ledger.record("embedding", usage_from_response(response))
         return [e["embedding"] for e in response.data]
     except Exception as e:
         print(texts)

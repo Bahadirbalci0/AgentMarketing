@@ -1,0 +1,158 @@
+"""Token and cost accounting for every LLM call.
+
+Every chat and embedding call goes through ``gpt.async_chat`` / ``gpt.chat`` /
+``gpt.embed_text``, which record the provider's reported usage here. The
+ledger answers "where did the tokens go?" per purpose (perceive, plan,
+memory_importance, ...), which is what any cost optimisation has to be
+measured against.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import threading
+from collections import defaultdict
+from contextvars import ContextVar
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any, Optional
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass
+class UsageTotals:
+    calls: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
+    cost_usd: float = 0.0
+    cost_known: bool = True
+
+    def add(self, other: "UsageTotals") -> None:
+        self.calls += other.calls
+        self.input_tokens += other.input_tokens
+        self.output_tokens += other.output_tokens
+        self.cache_read_tokens += other.cache_read_tokens
+        self.cache_write_tokens += other.cache_write_tokens
+        self.cost_usd += other.cost_usd
+        self.cost_known = self.cost_known and other.cost_known
+
+
+def _get(obj: Any, name: str, default: Any = 0) -> Any:
+    if obj is None:
+        return default
+    if isinstance(obj, dict):
+        value = obj.get(name, default)
+    else:
+        value = getattr(obj, name, default)
+    return default if value is None else value
+
+
+def usage_from_response(response: Any) -> UsageTotals:
+    """Read token counts from a LiteLLM response, whatever the provider."""
+    usage = _get(response, "usage", None)
+    prompt_tokens = int(_get(usage, "prompt_tokens"))
+    completion_tokens = int(_get(usage, "completion_tokens"))
+
+    # Anthropic / Bedrock report cache tokens as separate fields; OpenAI reports
+    # cached tokens inside prompt_tokens_details. LiteLLM exposes both shapes.
+    cache_read = int(_get(usage, "cache_read_input_tokens"))
+    if not cache_read:
+        details = _get(usage, "prompt_tokens_details", None)
+        cache_read = int(_get(details, "cached_tokens"))
+    cache_write = int(_get(usage, "cache_creation_input_tokens"))
+
+    cost = 0.0
+    cost_known = True
+    try:
+        from litellm import completion_cost
+
+        cost = float(completion_cost(completion_response=response) or 0.0)
+    except Exception:  # unknown model price, mocked response, ...
+        cost_known = False
+
+    return UsageTotals(
+        calls=1,
+        input_tokens=prompt_tokens,
+        output_tokens=completion_tokens,
+        cache_read_tokens=cache_read,
+        cache_write_tokens=cache_write,
+        cost_usd=cost,
+        cost_known=cost_known,
+    )
+
+
+@dataclass
+class UsageLedger:
+    by_purpose: dict[str, UsageTotals] = field(
+        default_factory=lambda: defaultdict(UsageTotals)
+    )
+    _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+
+    def record(self, purpose: Optional[str], totals: UsageTotals) -> None:
+        with self._lock:
+            self.by_purpose[purpose or "other"].add(totals)
+
+    def total(self) -> UsageTotals:
+        out = UsageTotals()
+        with self._lock:
+            for t in self.by_purpose.values():
+                out.add(t)
+        return out
+
+    def reset(self) -> None:
+        with self._lock:
+            self.by_purpose.clear()
+
+    def to_dict(self) -> dict:
+        with self._lock:
+            purposes = {k: asdict(v) for k, v in sorted(self.by_purpose.items())}
+        return {"total": asdict(self.total()), "by_purpose": purposes}
+
+    def summary(self) -> str:
+        data = self.to_dict()
+        lines = [
+            f"{'purpose':<20}{'calls':>7}{'input':>11}{'cached':>10}{'output':>10}{'cost $':>10}"
+        ]
+        for name, t in list(data["by_purpose"].items()) + [("TOTAL", data["total"])]:
+            cost = f"{t['cost_usd']:.4f}" if t["cost_known"] else "?"
+            lines.append(
+                f"{name:<20}{t['calls']:>7}{t['input_tokens']:>11}"
+                f"{t['cache_read_tokens']:>10}{t['output_tokens']:>10}{cost:>10}"
+            )
+        return "\n".join(lines)
+
+    def write(self, path: Path) -> None:
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(self.to_dict(), indent=2), encoding="utf-8")
+        logger.info("Usage written to %s\n%s", path, self.summary())
+
+
+class _Ledgers:
+    """Records each call in the process-wide ledger and, when set, in the
+    ledger of the persona session that made it (concurrent sessions each run
+    in their own asyncio task, so a ContextVar keeps them apart)."""
+
+    def __init__(self) -> None:
+        self.total = UsageLedger()
+        self.session: ContextVar[Optional[UsageLedger]] = ContextVar(
+            "usage_session_ledger", default=None
+        )
+
+    def record(self, purpose: Optional[str], totals: UsageTotals) -> None:
+        self.total.record(purpose, totals)
+        session = self.session.get()
+        if session is not None:
+            session.record(purpose, totals)
+
+    def start_session(self) -> UsageLedger:
+        session = UsageLedger()
+        self.session.set(session)
+        return session
+
+
+ledger = _Ledgers()

@@ -13,6 +13,7 @@ from hydra import compose, initialize, initialize_config_dir
 from omegaconf import DictConfig
 
 from ..agent import context, gpt
+from ..agent.usage import ledger
 from ..executor.env import WebAgentEnv  # Playwright env
 from .model import AgentPolicy  # noqa
 
@@ -60,7 +61,9 @@ async def _run_for_persona_and_intent(
         json.dumps(persona_info)
     )
     context.run_path.set(trace_dir)
+    session_usage = ledger.start_session()
     steps_taken = 0
+    policy = None
 
     async def before_action_hook():
         if cfg.environment.recording.enabled:
@@ -192,6 +195,13 @@ async def _run_for_persona_and_intent(
         except Exception:
             pass
     finally:
+        if policy is not None:
+            # stop the background reflection loop; it used to outlive the session
+            await policy.close()
+        try:
+            session_usage.write(trace_dir / "usage.json")
+        except Exception as e:
+            log.warning(f"[{run_uid}] could not write usage.json: {e!r}")
         try:
             log.info(f"[{run_uid}] closing env...")
             await asyncio.wait_for(asyncio.shield(env.close()), timeout=10)
@@ -261,4 +271,8 @@ async def experiment_async(
     for r in results:
         if isinstance(r, Exception):
             log.exception("A session failed", exc_info=r)
+    try:
+        ledger.total.write(pathlib.Path().resolve() / "runs" / "usage_total.json")
+    except Exception as e:
+        log.warning(f"could not write usage_total.json: {e!r}")
     return results

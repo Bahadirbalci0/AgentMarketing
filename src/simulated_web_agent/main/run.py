@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import os
+from pathlib import Path
 from typing import Any, Callable, Optional
 
 import yaml
@@ -9,6 +10,7 @@ import yaml
 from .experiment import experiment_async
 from .persona import generate_personas
 from .survey import run_survey
+from ..agent.usage import ledger
 
 log = logging.getLogger("simulated_web_agent.main.run")
 logging.basicConfig(level=logging.INFO)
@@ -95,6 +97,7 @@ async def run_async(
 
     # 3) Only AFTER experiments finish, run ALL surveys
     ping({"phase": "surveys", "status": "start", "total": total_agents})
+    survey_usage = ledger.start_session()
     await run_survey(
         trace_dirs=trace_dirs,
         questionnaire=questionnaire,
@@ -110,6 +113,11 @@ async def run_async(
             "total": total_agents,
         }
     )
+
+    # Totals cover persona generation, all sessions and the surveys.
+    runs_dir = Path().resolve() / "runs"
+    survey_usage.write(runs_dir / "usage_surveys.json")
+    ledger.total.write(runs_dir / "usage_total.json")
 
 
 def run(*args, **kwargs):
