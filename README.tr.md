@@ -62,9 +62,13 @@ Bunlar varsayılan Claude modelleriyle token sayılarından yapılmış tahminle
 - Ürünü çıkarmak ya da kampanya yapmak için en uygun aylar
 - Konsept / mesaj karşılaştırması (her personaya farklı sırayla gösterilir)
 - Kanallar, satın almama sebepleri, ikna edecek şeyler, personalardan sözler, kendi sorularına cevaplar
+- İsteğe bağlı görsel testi: reklam, ambalaj, logo ya da afiş yükle; ne kadar beğenildiğini ve nedenini gör
 - Bu rakamlardan yazılmış kısa bir özet ve öneriler
+- Raporu paylaşmak için "PDF olarak kaydet" butonu
 
-Panel gerçekçi bir benimseme segmenti karışımıyla kurulur (çoğu insan erken benimseyen değildir). Bu, yapay zekâ personalarının fazla hevesli olma eğilimini dengeler.
+Panel gerçekçi bir benimseme segmenti karışımıyla kurulur (çoğu insan erken benimseyen değildir). Bu, yapay zekâ personalarının fazla hevesli olma eğilimini dengeler. Türkiye'deki testlerde her personanın yaşı, cinsiyeti ve ili, belirlediğin ya da hedef kitlede yazdığın aralıkta ("25-40 yaş arası, İstanbul'da yaşayan anneler") resmi nüfus verisinden (TÜİK; yaş ve cinsiyet için Eurostat üzerinden) çekilir. Rapor panelin nasıl kurulduğunu yazar; ülke nüfus payları bir varsayımdır, müşterilerinin dağılımı değildir.
+
+Şablonlar (yeni ürün fikri, fiyat belirleme, kampanya zamanlaması, isim veya slogan testi) doğru soruları hazır seçer. Testten sonra istediğin personayla sohbet edip ek sorular sorabilirsin.
 
 ## Sorumlu kullanım
 

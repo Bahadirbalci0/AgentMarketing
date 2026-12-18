@@ -70,9 +70,13 @@ How cost is kept low:
 - Best months to launch or run the campaign
 - Concept / message comparison (shown to each persona in random order)
 - Channels, reasons not to buy, what would convince people, quotes, answers to your own questions
+- Optional visual test: upload an ad, packaging, logo or poster and see how much it appeals and why
 - A short summary with recommendations, written from the numbers above
+- A "Save as PDF" button to share the report
 
-The panel is built with a realistic mix of adopter segments (most people are not early adopters), which counters the tendency of AI personas to be enthusiastic.
+The panel is built with a realistic mix of adopter segments (most people are not early adopters), which counters the tendency of AI personas to be enthusiastic. For studies in Turkey, each persona's age, gender and province are drawn from official population data (TÜİK, via Eurostat for age and sex) within the range you set or describe ("25-40 yaş arası, İstanbul'da yaşayan anneler"). The report states how the panel was built; national shares are an assumption, not your customers' distribution.
+
+Templates (new product idea, pricing, campaign timing, name or slogan test) pre-select the right questions. After a run you can chat with any persona to ask follow-up questions.
 
 ## For developers
 
@@ -108,6 +112,7 @@ uv run pytest
 - [x] Spending limit and cost estimate before each run
 - [x] Campaign and idea testing: price, timing, concepts, channels, custom questions
 - [x] Local web app in Turkish and English
+- [x] Panel demographics from TÜİK data, visual test, persona chat, templates, PDF export
 - [ ] Measure cost and quality on real runs and publish the results
 - [ ] Personas from real data: Google Analytics exports, survey or CRM files, with personal data removed on your machine
 - [ ] A/B testing of two pages with the same personas
