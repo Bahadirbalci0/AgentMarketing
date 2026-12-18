@@ -2,7 +2,6 @@
 __pycache__/
 *.py[cod]
 *$py.class
-.github
 *.pt
 test.*
 
@@ -142,3 +141,6 @@ old_data
 *.zip
 
 *.mp4
+
+# Output of the batch runner
+/personas.json
