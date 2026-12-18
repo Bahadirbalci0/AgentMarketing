@@ -28,6 +28,8 @@ const I18N = {
     f_url: "Sayfa adresi", f_task: "Görev", ph_task: "Örn. Bültene kayıt ol, en ucuz paketi sepete ekle",
     f_steps: "Persona başına en fazla adım",
     permission: "Bu sayfa benim ya da test etmek için iznim var.",
+    f_age_min: "En düşük yaş", f_age_max: "En yüksek yaş", f_gender: "Cinsiyet", g_any: "Hepsi", g_female: "Kadın", g_male: "Erkek",
+    f_cities: "İller (isteğe bağlı, virgülle)", ph_cities: "boş = tüm Türkiye",
     reports_title: "Raporlar", no_reports: "Henüz rapor yok.",
     settings_title: "Ayarlar",
     key_help: "Kampanya ve site testleri için bir model sağlayıcısı seç.",
@@ -70,6 +72,8 @@ const I18N = {
     f_url: "Page address", f_task: "Task", ph_task: "e.g. Sign up for the newsletter, add the cheapest plan to the cart",
     f_steps: "Max steps per persona",
     permission: "This page is mine or I have permission to test it.",
+    f_age_min: "Min age", f_age_max: "Max age", f_gender: "Gender", g_any: "Any", g_female: "Women", g_male: "Men",
+    f_cities: "Cities (optional, comma separated)", ph_cities: "empty = all of Turkey",
     reports_title: "Reports", no_reports: "No reports yet.",
     settings_title: "Settings",
     key_help: "Choose a model provider for campaign and site tests.",
@@ -123,6 +127,15 @@ function showTab(name) {
 
 const lines = (s) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 
+// Optional panel filters shared by both forms; empty means "not set".
+function panelFilters(f) {
+  const n = (name) => (f.elements[name].value === "" ? null : Number(f.elements[name].value));
+  return {
+    age_min: n("age_min"), age_max: n("age_max"), gender: f.elements.gender.value,
+    cities: f.elements.cities.value.split(",").map((x) => x.trim()).filter(Boolean),
+  };
+}
+
 function campaignParams() {
   const f = $("#campaign-form");
   const v = (n) => f.elements[n].value;
@@ -135,13 +148,14 @@ function campaignParams() {
     candidate_prices: v("candidate_prices").split(/[,;\s]+/).map(Number).filter((x) => x > 0),
     ask_timing: c("ask_timing"), ask_concepts: c("ask_concepts"), concepts: lines(v("concepts")),
     ask_channels: c("ask_channels"), custom_questions: lines(v("custom_questions")),
+    ...panelFilters(f),
   };
 }
 
 function siteParams() {
   const f = $("#site-form");
   const v = (n) => f.elements[n].value;
-  return { url: v("url"), task: v("task"), audience: v("audience"), personas: Number(v("personas")), max_steps: Number(v("max_steps")), language: lang };
+  return { url: v("url"), task: v("task"), audience: v("audience"), personas: Number(v("personas")), max_steps: Number(v("max_steps")), language: lang, ...panelFilters(f) };
 }
 
 let estTimer;
