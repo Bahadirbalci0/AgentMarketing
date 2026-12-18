@@ -1,0 +1,56 @@
+import asyncio
+import json
+from pathlib import Path
+
+import pytest
+
+from simulated_web_agent.campaign.sitetest import (
+    SiteTest,
+    estimate_cost,
+    persona_text,
+    run_site_test,
+)
+
+
+def test_site_test_with_fake_sessions(tmp_path):
+    test = SiteTest.from_dict(
+        {"url": "https://example.com", "task": "Bültene kayıt ol", "audience": "Genç girişimciler", "personas": 2, "max_steps": 5}
+    )
+
+    async def chat(messages, **kw):
+        req = json.loads(messages[1]["content"])
+        if kw["purpose"] == "persona":
+            return json.dumps({"personas": [{"slot": s["slot"], "name": f"P{s['slot']}", "age": 30} for s in req["slots"]]})
+        if kw["purpose"] == "survey":
+            return json.dumps({"completed": "partly", "ease": 3, "confusing": ["Kayıt butonu görünmüyordu"], "liked": ["Sade"], "would_continue": "maybe", "quote": "Butonu zor buldum."})
+        return json.dumps({"headline": "Kayıt butonu gizli", "problems": ["Buton alt kısımda"], "fixes": ["Butonu yukarı taşı"], "positives": ["Sade tasarım"]})
+
+    async def fake_sessions(agents, start_url, max_steps, on_progress):
+        dirs = []
+        for i, a in enumerate(agents):
+            assert "Name: P" in a["persona"] and a["intent"] == "Bültene kayıt ol"
+            d = tmp_path / "runs" / f"s{i}"
+            d.mkdir(parents=True)
+            (d / "action_trace.json").write_text(json.dumps(["a", "b", "c"]))
+            (d / f"s{i}.txt").write_text("observation: page has a form", encoding="utf-8")
+            (d / "usage.json").write_text(json.dumps({"total": {"calls": 10, "cost_usd": 0.2}}))
+            dirs.append(d)
+        return dirs
+
+    res = asyncio.run(run_site_test(test, out_dir=tmp_path / "out", chat=chat, run_sessions=fake_sessions))
+    assert res["stats"]["completed"]["partly"] == 2 and res["stats"]["steps_mean"] == 3
+    assert res["usage"]["total"]["cost_usd"] == pytest.approx(0.4)  # browsing sessions counted
+    html = Path(res["report"]).read_text(encoding="utf-8")
+    assert "Kayıt butonu gizli" in html and "Butonu zor buldum." in html
+
+
+def test_site_test_validation_and_limits():
+    with pytest.raises(ValueError):
+        SiteTest.from_dict({"url": "example.com", "task": "x", "audience": "y"})
+    t = SiteTest.from_dict({"url": "https://a.b", "task": "x", "audience": "y", "personas": 99, "max_steps": 1})
+    assert t.personas == 10 and t.max_steps == 3
+    assert estimate_cost(t)["expected"] > 0
+
+
+def test_persona_text_skips_empty_fields():
+    assert persona_text({"name": "Ayşe", "age": 30, "city": ""}) == "Name: Ayşe\nAge: 30"
