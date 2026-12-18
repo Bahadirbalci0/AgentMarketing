@@ -18,6 +18,7 @@ from typing import Any, Awaitable, Callable, Optional
 from ..agent import gpt
 from ..agent.usage import BudgetExceeded, ledger
 from .audience import build_panel
+from .pricing import cost_factors
 from .report import CSS, _unique
 from .study import Study
 
@@ -48,11 +49,13 @@ class SiteTest:
         return t
 
 
-def estimate_cost(test: SiteTest) -> dict[str, float]:
-    """Per step: page reading and acting on Haiku 5.5, planning on Sonnet 5.5
-    at medium effort, about 2-6 cents together; plus panel and debriefs."""
-    per_step = 0.035
-    expected = test.personas * (test.max_steps * per_step + 0.002) + 0.05
+def estimate_cost(test: SiteTest, provider: str = "anthropic") -> dict[str, float]:
+    """Per step: page reading and acting on the small model (Haiku 5.5 by
+    default, ~0.8 cents), planning on the large model (Sonnet 5.5, ~2.7
+    cents); plus panel, debriefs and summary. Scaled for the provider."""
+    small, large = cost_factors(provider)
+    per_step = 0.008 * small + 0.027 * large
+    expected = test.personas * (test.max_steps * per_step + 0.002 * small) + 0.05 * large
     return {"low": round(expected * 0.4, 2), "expected": round(expected, 2), "high": round(expected * 2, 2)}
 
 

@@ -52,7 +52,7 @@ You pay Anthropic for the model calls; AgentMarketing itself is free. The app sh
 | Campaign test, 200 personas | about $0.09–0.35 |
 | Site test, 3 personas × 15 steps | about $0.65–3.30 |
 
-These are estimates from token counts, not yet measured on many real runs. The real cost of each run is in its report and in `usage.json`.
+These are estimates from token counts with the default Claude models, not yet measured on many real runs. With OpenAI, routine calls cost about 10 times more (GPT-6.1 Terra instead of Claude Haiku 5.5); the app adjusts its estimate to the selected provider. The real cost of each run is in its report and in `usage.json`. If the price of the model in use is unknown, a run with a spending limit stops instead of counting it as free.
 
 How cost is kept low:
 

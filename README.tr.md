@@ -52,7 +52,7 @@ Model çağrıları için Anthropic'e ödeme yaparsın; AgentMarketing'in kendis
 | Kampanya testi, 200 persona | yaklaşık 0,09–0,35 $ |
 | Site testi, 3 persona × 15 adım | yaklaşık 0,65–3,30 $ |
 
-Bunlar token sayılarından yapılmış tahminler, henüz çok sayıda gerçek çalıştırmayla ölçülmedi. Her testin gerçek maliyeti raporunda ve `usage.json` dosyasında yazar.
+Bunlar varsayılan Claude modelleriyle token sayılarından yapılmış tahminler, henüz çok sayıda gerçek çalıştırmayla ölçülmedi. OpenAI ile rutin çağrılar yaklaşık 10 kat pahalıdır (Claude Haiku 5.5 yerine GPT-6.1 Terra); uygulama tahmini seçili sağlayıcıya göre hesaplar. Her testin gerçek maliyeti raporunda ve `usage.json` dosyasında yazar. Kullanılan modelin fiyatı bilinmiyorsa, harcama limiti olan bir test o çağrıyı bedava saymak yerine durur.
 
 ## Kampanya raporunda neler var
 

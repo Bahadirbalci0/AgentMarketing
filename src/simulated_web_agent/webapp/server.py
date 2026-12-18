@@ -149,10 +149,9 @@ def estimate():
         obj = _parse(data.get("kind"), data.get("params") or {})
     except Exception as e:
         return jsonify({"error": str(e)}), 400
-    if selected_provider() == "openai":
-        return jsonify(None)  # Existing estimates use Claude pricing.
-    est = estimate_campaign(obj) if isinstance(obj, Study) else estimate_site(obj)
-    return jsonify(est)
+    provider = selected_provider()
+    est = estimate_campaign(obj, provider) if isinstance(obj, Study) else estimate_site(obj, provider)
+    return jsonify({**est, "provider": provider})
 
 
 def _run_job(job_id: str, obj, budget: float, provider: str) -> None:

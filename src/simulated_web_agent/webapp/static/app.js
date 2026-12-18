@@ -4,7 +4,7 @@ const I18N = {
   tr: {
     tagline: "yapay zekâ müşteri paneliyle fikrini test et",
     tab_campaign: "Kampanya / Fikir", tab_site: "Site testi", tab_reports: "Raporlar", tab_settings: "Ayarlar",
-    estimate_unavailable: "OpenAI için maliyet tahmini yok.",
+    openai_note: " · OpenAI, rutin çağrılarda varsayılan Claude kurulumundan yaklaşık 10 kat pahalıdır.",
     nokey: "Başlamak için seçili sağlayıcının API anahtarını ekle.", nokey_link: "Ayarlar",
     campaign_title: "Kampanya ve fikir testi",
     campaign_lead: "Ürününü ya da kampanyanı ve hedef kitleni anlat. Yapay zekâ personalarından oluşan bir panel fiyat, zamanlama, mesaj ve kanallar hakkında görüş bildirir; sonunda bir rapor alırsın.",
@@ -46,7 +46,7 @@ const I18N = {
   en: {
     tagline: "test your idea with an AI customer panel",
     tab_campaign: "Campaign / Idea", tab_site: "Site test", tab_reports: "Reports", tab_settings: "Settings",
-    estimate_unavailable: "Cost estimates are unavailable for OpenAI.",
+    openai_note: " · For routine calls, OpenAI costs about 10x the default Claude setup.",
     nokey: "Add an API key for the selected provider to get started.", nokey_link: "Settings",
     campaign_title: "Campaign and idea test",
     campaign_lead: "Describe your product or campaign and your audience. A panel of AI personas gives its view on price, timing, messages and channels, and you get a report.",
@@ -149,7 +149,7 @@ function updateEstimates() {
   clearTimeout(estTimer);
   estTimer = setTimeout(() => {
     const p = campaignParams();
-    const est = (kind, params, el) => api("/api/estimate", { kind, params }).then((e) => { el.textContent = e ? t("est")(e) : t("estimate_unavailable"); }).catch(() => { el.textContent = ""; });
+    const est = (kind, params, el) => api("/api/estimate", { kind, params }).then((e) => { el.textContent = t("est")(e) + (e.provider === "openai" ? t("openai_note") : ""); }).catch(() => { el.textContent = ""; });
     est("campaign", { ...p, product_name: p.product_name || "x", product_description: p.product_description || "x", audience: p.audience || "x", ask_concepts: false }, $("#campaign-estimate"));
     const s = siteParams();
     est("site", { ...s, url: s.url || "https://example.com", task: s.task || "x", audience: s.audience || "x" }, $("#site-estimate"));

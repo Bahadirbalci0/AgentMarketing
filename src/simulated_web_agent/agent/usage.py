@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import threading
 from collections import defaultdict
 from contextvars import ContextVar
@@ -23,6 +24,40 @@ logger = logging.getLogger(__name__)
 
 class BudgetExceeded(RuntimeError):
     """Raised before a model call once the run's spending limit is reached."""
+
+
+class CostUnknown(BudgetExceeded):
+    """A call's price could not be worked out, so a spending limit cannot be
+    enforced. Subclass of BudgetExceeded so runs stop and keep what they have."""
+
+
+# USD per million tokens: input, output, cached input. Used when LiteLLM has no
+# price for a model, and for cost estimates before a run.
+# Sources: developers.openai.com/api/docs/pricing (standard tier, short
+# context). gpt-6.2-sol was confirmed from a single source only; check it.
+OPENAI_PRICES: dict[str, tuple[float, float, float]] = {
+    "gpt-6.1-terra": (1.00, 5.00, 0.05),
+    "gpt-6.2-sol": (2.00, 10.00, 0.10),
+}
+
+_SNAPSHOT_SUFFIX = re.compile(r"-(\d{4}-\d{2}-\d{2}|\d{8})$")
+
+
+def base_model_name(name: str) -> str:
+    """'openai/gpt-6.1-terra-2026-10-26' -> 'gpt-6.1-terra'."""
+    name = (name or "").strip().lower().rsplit("/", 1)[-1]
+    return _SNAPSHOT_SUFFIX.sub("", name)
+
+
+def table_cost(model: str, prompt_tokens: int, completion_tokens: int, cached_tokens: int) -> Optional[float]:
+    """Cost from OPENAI_PRICES, or None if the model is not in it. OpenAI
+    counts cached tokens inside prompt_tokens."""
+    price = OPENAI_PRICES.get(base_model_name(model))
+    if price is None:
+        return None
+    p_in, p_out, p_cached = price
+    cached = min(cached_tokens, prompt_tokens)
+    return ((prompt_tokens - cached) * p_in + cached * p_cached + completion_tokens * p_out) / 1_000_000
 
 
 @dataclass
@@ -75,8 +110,15 @@ def usage_from_response(response: Any) -> UsageTotals:
         from litellm import completion_cost
 
         cost = float(completion_cost(completion_response=response) or 0.0)
+        if cost == 0.0 and (prompt_tokens or completion_tokens):
+            raise ValueError("no price")  # LiteLLM knows the name but not the price
     except Exception:  # unknown model price, mocked response, ...
-        cost_known = False
+        # OpenAI often answers with a dated snapshot name the price list
+        # does not have; fall back to our own table.
+        fallback = table_cost(
+            str(_get(response, "model", "") or ""), prompt_tokens, completion_tokens, cache_read
+        )
+        cost, cost_known = (fallback, True) if fallback is not None else (0.0, False)
 
     return UsageTotals(
         calls=1,
@@ -162,6 +204,12 @@ class _Ledgers:
         session = self.session.get()
         if session is not None:
             session.record(purpose, totals)
+        if not totals.cost_known and self.budget_usd is not None:
+            # Counting this call as free would let a run pass its limit unseen.
+            raise CostUnknown(
+                "The price of the model in use is unknown, so the spending limit "
+                "cannot be enforced. Run stopped."
+            )
 
     def spent_usd(self) -> float:
         return self.total.total().cost_usd

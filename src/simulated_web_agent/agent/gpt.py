@@ -23,7 +23,7 @@ from litellm import register_model
 from litellm.router import Router
 
 from . import anthropic_provider, context, local_embeddings
-from .usage import BudgetExceeded, ledger, usage_from_response
+from .usage import OPENAI_PRICES, BudgetExceeded, ledger, usage_from_response
 
 # "anthropic" (default: Claude API directly, local embeddings, only an
 # ANTHROPIC_API_KEY needed), "openai" or "aws" (both through LiteLLM).
@@ -50,10 +50,7 @@ register_model({
         "output_cost_per_token": output_price / 1_000_000,
         "cache_read_input_token_cost": cached_price / 1_000_000,
     }
-    for model, input_price, output_price, cached_price in (
-        ("gpt-6.1-terra", 1.0, 5.0, 0.05),
-        ("gpt-6.2-sol", 2.0, 10.0, 0.10),
-    )
+    for model, (input_price, output_price, cached_price) in OPENAI_PRICES.items()
 })
 
 chat_router = Router(

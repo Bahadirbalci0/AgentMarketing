@@ -14,6 +14,7 @@ from ..agent.usage import BudgetExceeded, ledger
 from .analysis import analyze
 from .audience import build_panel
 from .interview import interview
+from .pricing import cost_factors
 from .report import render_report
 from .study import Study
 
@@ -32,11 +33,15 @@ Return JSON only:
 {{"headline": str, "findings": [str], "recommendations": {{"price": str, "timing": str, "message": str, "channels": str}}, "next_steps": [str], "cautions": [str]}}"""
 
 
-def estimate_cost(study: Study) -> dict[str, float]:
-    """Rough USD range before running, from measured-style token counts per
-    persona (panel + interview on Haiku 5.5) plus one summary on Sonnet 5.5."""
+def estimate_cost(study: Study, provider: str = "anthropic") -> dict[str, float]:
+    """Rough USD range before running, from token counts per persona (panel
+    and interview on the small model, Haiku 5.5 by default) plus one summary
+    on the large model (Sonnet 5.5), scaled for the provider's prices."""
+    small, large = cost_factors(provider)
     per_persona = 0.0006 + 0.0001 * len(study.custom_questions)
-    expected = study.personas * per_persona + 0.05
+    if study.ask_price and study.candidate_prices:
+        per_persona += 0.0003  # separate price-intent question
+    expected = study.personas * per_persona * small + 0.05 * large
     return {"low": round(expected * 0.5, 3), "expected": round(expected, 3), "high": round(expected * 2, 3)}
 
 

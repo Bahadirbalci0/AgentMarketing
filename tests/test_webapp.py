@@ -44,7 +44,10 @@ def test_saving_key_writes_env_and_masks_it(client, tmp_path, monkeypatch):
 
 def test_estimate_and_validation(client):
     r = client.post("/api/estimate", json={"kind": "campaign", "params": CAMPAIGN}, headers=H)
-    assert r.status_code == 200 and r.json["expected"] > 0
+    assert r.status_code == 200 and r.json["expected"] > 0 and r.json["provider"] == "anthropic"
+    client.post("/api/settings", json={"provider": "openai"}, headers=H)
+    o = client.post("/api/estimate", json={"kind": "campaign", "params": CAMPAIGN}, headers=H).json
+    assert o["provider"] == "openai" and o["expected"] > r.json["expected"]
     r = client.post("/api/estimate", json={"kind": "campaign", "params": {**CAMPAIGN, "audience": ""}}, headers=H)
     assert r.status_code == 400
 
@@ -70,7 +73,11 @@ def test_job_runs_and_report_is_listed(client, monkeypatch, tmp_path, provider):
     async def fake_completion(*, model, api_key, **kwargs):
         assert model == "openai"
         assert api_key == "test-1234"
-        return SimpleNamespace(choices=[SimpleNamespace(message={"content": "ok"}, finish_reason="stop")])
+        return SimpleNamespace(
+            model="gpt-6.1-terra-2026-10-26",  # dated snapshot name, as OpenAI returns it
+            usage=SimpleNamespace(prompt_tokens=1000, completion_tokens=100),
+            choices=[SimpleNamespace(message={"content": "ok"}, finish_reason="stop")],
+        )
 
     if provider == "openai":
         monkeypatch.setattr(server.gpt.chat_router, "acompletion", fake_completion)
