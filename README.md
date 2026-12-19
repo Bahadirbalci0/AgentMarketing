@@ -66,6 +66,14 @@ You pay Anthropic for the model calls; AgentMarketing itself is free. The app sh
 
 These are estimates from token counts with the default Claude models, not yet measured on many real runs. With OpenAI, routine calls cost about 10 times more (GPT-6.1 Terra instead of Claude Haiku 5.5); the app adjusts its estimate to the selected provider. The real cost of each run is in its report and in `usage.json`. If the price of the model in use is unknown, a run with a spending limit stops instead of counting it as free.
 
+What our own runs actually cost (Claude Haiku 5.5, plus Sonnet 5.5 for the campaign summary; December 2026):
+
+| Run | Personas | Cost |
+|---|---|---|
+| Campaign test with prices, three messages and one extra question | 20 | $0.07 |
+| Survey benchmark, Turkey, five questions | 500 | $0.25 |
+| Survey benchmark, four countries, five questions | 1,400 | $0.61 |
+
 How cost is kept low:
 
 - Routine work (describing a page, answering a survey) runs on Claude Haiku 5.5 with low thinking effort; only planning and the final summary use Claude Sonnet 5.5.
@@ -154,6 +162,29 @@ What we learned from the smaller runs:
 - Asking for a likelihood instead of a direct yes/no cut the error on held-out questions from 13.5 to 9.5 points and fixed the sign of the gender gap. Adding code-drawn education, settlement type and employment to personas made results worse (every country came out lower), so it is not used.
 
 Run it yourself: `python -m benchmarks.eurostat --mode probability --n-tr 200 --n 100` (uses your API key).
+
+### Compared with TinyTroupe
+
+[TinyTroupe](https://github.com/microsoft/TinyTroupe) is Microsoft's open-source library for simulating people with language models. On 19 December 2026 we gave 300 personas built by AgentMarketing (150 for Turkey, 50 each for Germany, France and Italy) the same five survey questions in both tools, with the same model (Claude Haiku 5.5). TinyTroupe gave a usable answer for 244 of them; the errors below are for those 244. Lower is better.
+
+| Average error (points) | Turkey | Germany | France | Italy | Mean |
+|---|---|---|---|---|---|
+| AgentMarketing, asked for a likelihood (how the app works) | 8.1 | 8.3 | 9.1 | 8.5 | **8.5** |
+| AgentMarketing, asked yes or no | 8.7 | 15.2 | 14.8 | 16.1 | 13.7 |
+| TinyTroupe 0.9.0, asked yes or no | 10.5 | 18.7 | 18.0 | 12.8 | 15.0 |
+
+| Cost | Personas | Total | Per persona |
+|---|---|---|---|
+| AgentMarketing, including creating the personas | 1,400 | $0.61 | about $0.0004 |
+| TinyTroupe, with personas already created | 300 | $1.30 | about $0.0043 |
+
+How to read this:
+
+- **The gain comes mostly from how we ask, not from a better engine.** When both tools ask yes or no, the difference (13.7 against 15.0) is too small to be sure of. Asking for a likelihood is what lowers the error.
+- We also asked TinyTroupe for likelihoods, but only Turkey was finished before our API credit ran out. On the 113 of 150 personas it answered, its error was 15.2 points against 9.7 for AgentMarketing.
+- TinyTroupe does not officially support Claude. We connected it through our own adapter, which may have cost it some answers and accuracy, and which did not use prompt caching, so TinyTroupe can probably be run for less than shown.
+- TinyTroupe simulates people who think, act and talk to each other, which takes more and longer calls (about 35,000 input tokens per persona here). It can do things this survey does not measure.
+- This is our own test, on five questions about internet use. It says nothing about predicting sales.
 
 ## Roadmap
 

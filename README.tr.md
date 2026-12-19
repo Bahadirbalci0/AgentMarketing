@@ -66,6 +66,14 @@ Model çağrıları için Anthropic'e ödeme yaparsın; AgentMarketing'in kendis
 
 Bunlar varsayılan Claude modelleriyle token sayılarından yapılmış tahminler, henüz çok sayıda gerçek çalıştırmayla ölçülmedi. OpenAI ile rutin çağrılar yaklaşık 10 kat pahalıdır (Claude Haiku 5.5 yerine GPT-6.1 Terra); uygulama tahmini seçili sağlayıcıya göre hesaplar. Her testin gerçek maliyeti raporunda ve `usage.json` dosyasında yazar. Kullanılan modelin fiyatı bilinmiyorsa, harcama limiti olan bir test o çağrıyı bedava saymak yerine durur.
 
+Kendi testlerimizin gerçek maliyeti (Claude Haiku 5.5, kampanya özeti için ayrıca Sonnet 5.5; Aralık 2026):
+
+| Test | Persona | Maliyet |
+|---|---|---|
+| Kampanya testi: fiyat, üç mesaj ve bir ek soru | 20 | 0,07 $ |
+| Anket karşılaştırması, Türkiye, beş soru | 500 | 0,25 $ |
+| Anket karşılaştırması, dört ülke, beş soru | 1.400 | 0,61 $ |
+
 ## Kampanya raporunda neler var
 
 - Satın alma ilgisi ve evet / belki / hayır dağılımı, genel ve benimseme segmentine göre (yenilikçilerden geride kalanlara)
@@ -118,6 +126,29 @@ Küçük ölçümlerden öğrendiklerimiz:
 - Doğrudan evet/hayır yerine ihtimal sormak, ayar yapılmayan sorulardaki hatayı 13,5'ten 9,5 puana indirdi ve cinsiyet farkının yönünü düzeltti. Personalara kodla eğitim, yerleşim ve çalışma durumu eklemek sonuçları kötüleştirdi (her ülke daha düşük çıktı), bu yüzden kullanılmıyor.
 
 Kendin çalıştır: `python -m benchmarks.eurostat --mode probability --n-tr 200 --n 100` (API anahtarını kullanır).
+
+### TinyTroupe ile karşılaştırma
+
+[TinyTroupe](https://github.com/microsoft/TinyTroupe), Microsoft'un dil modelleriyle insanları simüle eden açık kaynak kütüphanesi. 19 Aralık 2026'da AgentMarketing'in oluşturduğu 300 personaya (Türkiye 150; Almanya, Fransa ve İtalya 50'şer) aynı beş anket sorusunu iki araçla da, aynı modelle (Claude Haiku 5.5) sorduk. TinyTroupe bunların 244'ünden kullanılabilir cevap verdi; aşağıdaki hatalar bu 244 persona için. Düşük olan daha iyi.
+
+| Ortalama hata (puan) | Türkiye | Almanya | Fransa | İtalya | Ortalama |
+|---|---|---|---|---|---|
+| AgentMarketing, olasılık sorunca (uygulamanın yöntemi) | 8,1 | 8,3 | 9,1 | 8,5 | **8,5** |
+| AgentMarketing, evet/hayır sorunca | 8,7 | 15,2 | 14,8 | 16,1 | 13,7 |
+| TinyTroupe 0.9.0, evet/hayır sorunca | 10,5 | 18,7 | 18,0 | 12,8 | 15,0 |
+
+| Maliyet | Persona | Toplam | Persona başına |
+|---|---|---|---|
+| AgentMarketing, personaları oluşturmak dahil | 1.400 | 0,61 $ | yaklaşık 0,0004 $ |
+| TinyTroupe, personalar hazır verildi | 300 | 1,30 $ | yaklaşık 0,0043 $ |
+
+Bu sonuçlar nasıl okunmalı:
+
+- **Kazanç daha iyi bir motordan değil, büyük ölçüde sorma biçiminden geliyor.** İki araç da evet/hayır sorunca aradaki fark (13,7'ye karşı 15,0) kesin konuşmak için çok küçük. Hatayı düşüren şey olasılık sormak.
+- TinyTroupe'a da olasılık sorduk, ama API kredimiz bitmeden yalnızca Türkiye tamamlandı. Cevap verdiği 113 personada (150 içinden) hatası 15,2 puan, AgentMarketing'in 9,7 puan.
+- TinyTroupe Claude'u resmi olarak desteklemiyor. Kendi yazdığımız bir adaptörle bağladık; bu, bazı cevapları ve doğruluğu düşürmüş olabilir. Adaptör prompt önbelleği de kullanmadı, yani TinyTroupe muhtemelen buradakinden ucuza çalıştırılabilir.
+- TinyTroupe düşünen, davranan ve birbiriyle konuşan insanları simüle ediyor; bu yüzden daha çok ve daha uzun çağrı yapıyor (burada persona başına yaklaşık 35.000 girdi token'ı). Bu anketin ölçmediği şeyleri yapabiliyor.
+- Bu bizim kendi testimiz ve internet kullanımıyla ilgili beş soruya dayanıyor. Satış tahmini hakkında bir şey söylemiyor.
 
 ## Sorumlu kullanım
 
