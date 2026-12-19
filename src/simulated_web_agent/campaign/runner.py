@@ -55,11 +55,35 @@ def estimate_cost(
     return {"low": round(expected * 0.5, 3), "expected": round(expected, 3), "high": round(expected * 2, 3)}
 
 
-def _limited(chat: Callable[..., Awaitable[str]], limit: int):
+class RunStopped(RuntimeError):
+    """Raised instead of making a call once the run has been stopped."""
+
+
+def stop_kind(e: Exception) -> Optional[str]:
+    """Why an error ends the whole run, or None if it only costs one answer.
+
+    "limit": the user's spending limit. "provider": the API refuses every
+    call, e.g. the credit ran out or the key is invalid.
+    """
+    if isinstance(e, BudgetExceeded):
+        return "limit"
+    if isinstance(e, anthropic_provider.MissingApiKey) or getattr(e, "status_code", None) in (401, 402, 403, 404):
+        return "provider"
+    text = str(e).lower()
+    # Anthropic reports an empty balance as a 400, OpenAI as a 429.
+    if any(s in text for s in ("credit balance", "insufficient_quota", "exceeded your current quota")):
+        return "provider"
+    return None
+
+
+def _limited(chat: Callable[..., Awaitable[str]], limit: int, stopped: list):
+    """At most ``limit`` calls at a time, and none once ``stopped`` is filled."""
     sem = asyncio.Semaphore(limit)
 
     async def call(*args, **kwargs):
         async with sem:
+            if stopped:
+                raise RunStopped(stopped[0][1])
             return await chat(*args, **kwargs)
 
     return call
@@ -133,13 +157,16 @@ async def run_study(
 
     ``image`` holds the bytes of the upload named by ``study.image``; the
     caller resolves the id. Returns a dict with the output folder, stats,
-    summary and cost. If the spending limit is reached midway, the report is
-    still written from the answers collected so far and marked as partial.
+    summary and cost. If the spending limit is reached or the provider starts
+    refusing calls midway, the report is still written from the answers
+    collected so far and marked as partial (``partial_kind``: "limit" or
+    "provider"). A provider refusal before any answer is raised instead.
     """
     if bool(study.image) != (image is not None):
         raise ValueError("study.image and the image bytes must be given together")
     image_uri = data_uri(image) if image is not None else None
-    chat = _limited(chat or gpt.async_chat, MAX_PARALLEL_CALLS)
+    stopped: list[tuple[str, str]] = []  # (kind, message) of what ended the run
+    chat = _limited(chat or gpt.async_chat, MAX_PARALLEL_CALLS, stopped)
     ping = on_progress or (lambda e: None)
     run_id = f"{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}_{uuid.uuid4().hex[:4]}"
     out_dir = Path(out_dir or Path("runs") / f"campaign_{run_id}")
@@ -150,7 +177,6 @@ async def run_study(
     if panel_spec:
         (out_dir / "panel.json").write_text(json.dumps(panel_spec, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    partial = None
     personas: list[dict] = []
     answers: list[dict] = []
     summary: dict = {}
@@ -162,33 +188,32 @@ async def run_study(
         (out_dir / "personas.json").write_text(json.dumps(personas, ensure_ascii=False, indent=2), encoding="utf-8")
 
         done = 0
-        stopped: list[str] = []
 
         async def ask(p):
             nonlocal done
-            if stopped:  # limit already reached: do not start new interviews
-                return None
             try:
                 a = await interview(study, p, chat, image_uri)
-            except BudgetExceeded as e:
-                # Keep the answers already collected; the others return None.
-                stopped.append(str(e))
+            except RunStopped:
                 return None
-            except Exception as e:  # one bad answer should not sink the study
-                a = {"error": str(e)[:200]}
+            except Exception as e:
+                if kind := stop_kind(e):
+                    # Keep the answers already collected; the others return None.
+                    stopped.append((kind, str(e)))
+                    return None
+                a = {"error": str(e)[:200]}  # one bad answer should not sink the study
             done += 1
             ping({"phase": "interviews", "done": done, "total": len(personas)})
             return a
 
         answers = await asyncio.gather(*[ask(p) for p in personas])
-        if stopped:
-            partial = stopped[0]
     except BudgetExceeded as e:
-        partial = str(e)
+        stopped.append(("limit", str(e)))
 
     pairs = [(p, a) for p, a in zip(personas, answers) if a and "error" not in a]
     personas_ok = [p for p, _ in pairs]
     answers_ok = [a for _, a in pairs]
+    if not answers_ok and stopped and stopped[0][0] == "provider":
+        raise RuntimeError(stopped[0][1])  # nothing to report on
     (out_dir / "answers.json").write_text(
         json.dumps([{"persona_id": p["id"], **a} for p, a in pairs], ensure_ascii=False, indent=2),
         encoding="utf-8",
@@ -196,20 +221,22 @@ async def run_study(
     stats = analyze(study, personas_ok, answers_ok)
     (out_dir / "analysis.json").write_text(json.dumps(stats, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
 
-    if answers_ok and partial is None:
+    if answers_ok and not stopped:
         ping({"phase": "summary", "done": 0, "total": 1})
         try:
             summary = await summarize(study, stats, personas_ok, answers_ok, chat)
-        except BudgetExceeded as e:
-            partial = str(e)
         except Exception as e:
-            summary = {"error": str(e)[:300]}
+            if kind := stop_kind(e):
+                stopped.append((kind, str(e)))
+            else:
+                summary = {"error": str(e)[:300]}
         (out_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
 
+    partial_kind, partial = stopped[0] if stopped else (None, None)
     usage = session.to_dict()
     session.write(out_dir / "usage.json")
     html = render_report(
-        study, stats, summary, personas_ok, answers_ok, usage, partial,
+        study, stats, summary, personas_ok, answers_ok, usage, partial_kind,
         image_uri=image_uri, panel_spec=panel_spec,
     )
     (out_dir / "report.html").write_text(html, encoding="utf-8")
@@ -221,5 +248,7 @@ async def run_study(
         "summary": summary,
         "usage": usage,
         "partial": partial,
+        "partial_kind": partial_kind,
         "answered": len(answers_ok),
+        "requested": study.personas,
     }

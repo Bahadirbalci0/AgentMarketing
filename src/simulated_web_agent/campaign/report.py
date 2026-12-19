@@ -65,7 +65,10 @@ T = {
         "custom": "Ek sorular",
         "cost": "Bu raporun maliyeti",
         "calls": "model çağrısı",
-        "partial": "Harcama limitine ulaşıldı; rapor toplanan cevaplardan üretildi.",
+        "partial_limit": "Harcama limitine ulaşıldı; rapor toplanan cevaplardan üretildi.",
+        "partial_provider": "API sağlayıcısı çağrıları reddettiği için test yarıda kaldı (örneğin kredi bitti veya anahtar geçersiz); rapor toplanan cevaplardan üretildi.",
+        "shortfall": "İstenen {requested} personadan {answered} tanesi cevap verdi. Sonuçlar yalnızca bu cevaplara dayanıyor.",
+        "optimal_range": "{low} ile {high} arasında hiçbir persona fiyatı çok ucuz ya da çok pahalı bulmadı veya iki görüş dengede kaldı. Optimal nokta bu aralığın ortasıdır; tek bir kesin fiyat olarak okumayın.",
         "not_enough": "Yeterli geçerli cevap yok.",
         "panel_built": "Panel nasıl kuruldu",
         "ages": "yaş",
@@ -154,7 +157,10 @@ T = {
         "custom": "Extra questions",
         "cost": "Cost of this report",
         "calls": "model calls",
-        "partial": "The spending limit was reached; the report uses the answers collected so far.",
+        "partial_limit": "The spending limit was reached; the report uses the answers collected so far.",
+        "partial_provider": "The test stopped early because the API provider refused the calls (for example, the credit ran out or the key is invalid); the report uses the answers collected so far.",
+        "shortfall": "{answered} of the {requested} personas requested gave an answer. The results rest on those answers only.",
+        "optimal_range": "Between {low} and {high}, no persona found the price too cheap or too expensive, or the two views balanced out. The optimal point is the middle of that range; do not read it as one exact price.",
         "not_enough": "Not enough valid answers.",
         "panel_built": "How the panel was built",
         "ages": "years",
@@ -363,7 +369,7 @@ def render_report(
     personas: list[dict],
     answers: list[dict],
     usage: dict,
-    partial: Optional[str] = None,
+    partial_kind: Optional[str] = None,
     image_uri: Optional[str] = None,
     panel_spec: Optional[dict] = None,
 ) -> str:
@@ -381,8 +387,11 @@ def render_report(
     h.append(f"<p class='note'>{escape(t['disclaimer'])}</p>")
     if panel_spec:
         h.append(_panel_line(panel_spec, t, lang))
-    if partial:
-        h.append(f"<p class='note warn'>{escape(t['partial'])}</p>")
+    if partial_kind:
+        h.append(f"<p class='note warn'>{escape(t['partial_' + partial_kind])}</p>")
+    if stats["n"] < study.personas:
+        text = t["shortfall"].format(answered=stats["n"], requested=study.personas)
+        h.append(f"<p class='note warn'>{escape(text)}</p>")
     if not stats["n"]:
         h.append(f"<p class='card'>{escape(t['not_enough'])}</p></main></body></html>")
         return "".join(h)
@@ -427,6 +436,9 @@ def render_report(
                 f" · {escape(t['optimal'])}: <b>{_money(vw['optimal'], cur)}</b>"
                 f" · {escape(t['indifference'])}: <b>{_money(vw['indifference'], cur)}</b></p>"
             )
+            if vw.get("optimal_range"):
+                low, high = (_money(x, cur) for x in vw["optimal_range"])
+                h.append(f"<p class='muted'>{escape(t['optimal_range']).format(low=low, high=high)}</p>")
             h.append(_vw_svg(vw, t, cur))
         if price.get("ladder"):
             h.append(f"<h3>{escape(t['ladder'])}</h3><table><tr><th>{escape(t['price'])}</th><th class='num'>{escape(t['likely'])}</th><th class='num'>{escape(t['revenue'])}</th></tr>")

@@ -18,6 +18,7 @@ from simulated_web_agent.campaign.interview import (
     derive_would_buy,
     intent_schema,
 )
+from simulated_web_agent.campaign.runner import stop_kind
 
 
 def make_study(**kw):
@@ -300,3 +301,78 @@ def test_option_and_price_order_varies_by_persona_but_is_stable():
     assert sorted(seen[0][2], key=float) == ["100", "200", "300", "400"]
     reseeded = make_study(candidate_prices=[100, 200, 300, 400], seed=8)
     assert seen != [orders(reseeded, i) for i in range(20)]
+
+
+def test_van_westendorp_uses_the_middle_when_curves_do_not_cross_at_one_point():
+    # nobody rejects any price between about 69 (too cheap) and 300 (too expensive)
+    pts = [
+        {"too_cheap": 50 + i, "cheap": 90 + i, "expensive": 200 + i, "too_expensive": 300 + i}
+        for i in range(20)
+    ]
+    vw = van_westendorp(pts)
+    low, high = vw["optimal_range"]
+    assert 69 <= low <= 75 and 295 <= high <= 300
+    assert vw["optimal"] == pytest.approx((low + high) / 2)
+    assert vw["marginal_cheapness"] < vw["indifference"] < vw["marginal_expensiveness"]
+
+
+def _provider_error(status, message):
+    e = RuntimeError(message)
+    e.status_code = status
+    return e
+
+
+@pytest.mark.parametrize(
+    "error, kind",
+    [
+        (BudgetExceeded("limit"), "limit"),
+        (_provider_error(400, "Your credit balance is too low to access the API"), "provider"),
+        (_provider_error(429, "insufficient_quota"), "provider"),
+        (_provider_error(401, "invalid x-api-key"), "provider"),
+        (_provider_error(429, "rate limit, slow down"), None),
+        (_provider_error(400, "image could not be processed"), None),
+        (ValueError("Invalid JSON in response"), None),
+    ],
+)
+def test_stop_kind(error, kind):
+    assert stop_kind(error) == kind
+
+
+def _out_of_credit_after(study, n_ok, purpose="campaign_answer"):
+    chat, _ = fake_chat_factory(study)
+    calls = {"n": 0}
+
+    async def limited(messages, **kw):
+        if kw["purpose"] == purpose:
+            calls["n"] += 1
+            if calls["n"] > n_ok:
+                raise _provider_error(400, "Your credit balance is too low")
+        return await chat(messages, **kw)
+
+    return limited, calls
+
+
+def test_credit_running_out_stops_the_run_and_is_reported(tmp_path):
+    study = make_study(personas=10, language="en")
+    chat, calls = _out_of_credit_after(study, 4)
+    res = asyncio.run(run_study(study, out_dir=tmp_path, chat=chat))
+    assert res["partial_kind"] == "provider" and "credit balance" in res["partial"]
+    assert res["answered"] == 2 and res["requested"] == 10
+    assert calls["n"] == 5  # no further calls after the first refusal
+    html = (tmp_path / "report.html").read_text(encoding="utf-8")
+    assert "API provider refused" in html and "2 of the 10 personas" in html
+    assert "spending limit was reached" not in html
+
+
+def test_credit_running_out_before_any_answer_is_an_error(tmp_path):
+    study = make_study(personas=10)
+    chat, _ = _out_of_credit_after(study, 0)
+    with pytest.raises(RuntimeError, match="credit balance"):
+        asyncio.run(run_study(study, out_dir=tmp_path, chat=chat))
+
+
+def test_credit_running_out_at_the_summary_is_reported(tmp_path):
+    study = make_study(personas=10)
+    chat, _ = _out_of_credit_after(study, 0, purpose="campaign_summary")
+    res = asyncio.run(run_study(study, out_dir=tmp_path, chat=chat))
+    assert res["partial_kind"] == "provider" and res["answered"] == 10

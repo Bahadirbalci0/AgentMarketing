@@ -58,7 +58,7 @@ How cost is kept low:
 
 - Routine work (describing a page, answering a survey) runs on Claude Haiku 5.5 with low thinking effort; only planning and the final summary use Claude Sonnet 5.5.
 - System prompts are cached, so repeated instructions are billed at a fraction of the input price.
-- Campaign tests ask each persona everything in one call.
+- Campaign tests ask each persona everything in one call, plus a second short call if you enter candidate prices (so those prices do not influence the open price questions).
 - Site tests reflect once per step instead of continuously, score memories in batches, and can send pages in a compact, lossless format (`observation_format: "compact"` in `conf/base.yaml`, 30–45% fewer page tokens).
 - Embeddings are computed locally, for free.
 

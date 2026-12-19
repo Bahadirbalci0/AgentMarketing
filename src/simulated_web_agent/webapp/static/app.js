@@ -47,6 +47,8 @@ const I18N = {
     phases: { personas: "Personalar oluşturuluyor", interviews: "Personalarla görüşülüyor", sessions: "Personalar siteyi geziyor", debrief: "Personalardan geri bildirim alınıyor", summary: "Özet yazılıyor", done: "Rapor hazır" },
     open_report: "Raporu yeni sekmede aç", cost: (c) => `Maliyet: $${c.toFixed(4)}`,
     partial: "Harcama limitine ulaşıldı, rapor toplanan cevaplardan üretildi.",
+    partial_provider: "API sağlayıcısı çağrıları reddetti, test yarıda kaldı. Rapor toplanan cevaplardan üretildi.",
+    shortfall: "Cevap veren persona:",
     busy: "Şu anda başka bir test çalışıyor.", no_key_err: "Önce Ayarlar'dan API anahtarını ekle.",
     kind_campaign: "kampanya", kind_site: "site",
     tpl: "Şablon", tpl_blank: "Boş",
@@ -106,6 +108,8 @@ const I18N = {
     phases: { personas: "Creating personas", interviews: "Interviewing personas", sessions: "Personas are using the site", debrief: "Collecting feedback", summary: "Writing the summary", done: "Report ready" },
     open_report: "Open report in a new tab", cost: (c) => `Cost: $${c.toFixed(4)}`,
     partial: "The spending limit was reached; the report uses the answers collected so far.",
+    partial_provider: "The API provider refused the calls, so the test stopped early. The report uses the answers collected so far.",
+    shortfall: "Personas that answered:",
     busy: "Another test is running.", no_key_err: "Add your API key in Settings first.",
     kind_campaign: "campaign", kind_site: "site",
     tpl: "Template", tpl_blank: "Blank",
@@ -312,7 +316,8 @@ async function poll(id, button) {
   $("#job-bar").style.width = "100%";
   const res = $("#job-result");
   res.innerHTML = "";
-  if (j.partial) { const w = document.createElement("p"); w.className = "error"; w.textContent = t("partial"); res.append(w); }
+  if (j.partial) { const w = document.createElement("p"); w.className = "error"; w.textContent = j.partial_kind === "provider" ? `${t("partial_provider")} (${j.partial.slice(0, 300)})` : t("partial"); res.append(w); }
+  if (j.answered < j.requested) { const w = document.createElement("p"); w.className = "error"; w.textContent = `${t("shortfall")} ${j.answered} / ${j.requested}`; res.append(w); }
   const info = document.createElement("p");
   const a = document.createElement("a"); a.href = j.report; a.target = "_blank"; a.textContent = t("open_report");
   info.append(a, document.createTextNode(` · ${t("cost")(j.cost || 0)}`));

@@ -13,16 +13,30 @@ def _share(flags: list[bool]) -> float:
     return sum(flags) / len(flags) if flags else 0.0
 
 
-def _crossing(xs: list[float], a: list[float], b: list[float]) -> Optional[float]:
-    """First price where curve a - b changes sign, linearly interpolated."""
-    for i in range(1, len(xs)):
-        d0, d1 = a[i - 1] - b[i - 1], a[i] - b[i]
-        if d0 == 0:
-            return xs[i - 1]
-        if d0 * d1 < 0:
-            t = d0 / (d0 - d1)
-            return xs[i - 1] + t * (xs[i] - xs[i - 1])
+def _crossing(xs: list[float], a: list[float], b: list[float]) -> Optional[tuple[float, float]]:
+    """Where curve a - b first changes sign, as (low, high) prices.
+
+    Usually one point, linearly interpolated, so low == high. When the curves
+    lie on top of each other for a while (say nobody finds a price too cheap
+    or too expensive), every price in that stretch is a crossing.
+    """
+    diff = [x - y for x, y in zip(a, b)]
+    before = None  # last index where the curves differ
+    for i, d in enumerate(diff):
+        if abs(d) < 1e-9:
+            continue
+        if before is not None and diff[before] * d < 0:
+            if i - before > 1:
+                return xs[before + 1], xs[i - 1]
+            t = diff[before] / (diff[before] - d)
+            x = xs[before] + t * (xs[i] - xs[before])
+            return x, x
+        before = i
     return None
+
+
+def _middle(span: Optional[tuple[float, float]]) -> Optional[float]:
+    return (span[0] + span[1]) / 2 if span else None
 
 
 def van_westendorp(points: list[dict]) -> Optional[dict]:
@@ -37,7 +51,9 @@ def van_westendorp(points: list[dict]) -> Optional[dict]:
     Points: marginal cheapness (too_cheap x not_cheap), marginal expensiveness
     (too_expensive x not_expensive), optimal (too_cheap x too_expensive),
     indifference (not_cheap x not_expensive). The acceptable range runs from
-    marginal cheapness to marginal expensiveness.
+    marginal cheapness to marginal expensiveness. Where two curves coincide over
+    a stretch of prices, the point is its middle, not its lowest price; for the
+    optimal point the stretch itself is returned as ``optimal_range``.
     """
     if len(points) < 5:
         return None
@@ -53,12 +69,14 @@ def van_westendorp(points: list[dict]) -> Optional[dict]:
     expensive = [sum(p["expensive"] <= x for p in points) / n for x in xs]
     not_expensive = [1 - e for e in expensive]
     too_expensive = [sum(p["too_expensive"] <= x for p in points) / n for x in xs]
+    optimal = _crossing(xs, too_cheap, too_expensive)
     return {
         "n": n,
-        "marginal_cheapness": _crossing(xs, too_cheap, not_cheap),
-        "marginal_expensiveness": _crossing(xs, too_expensive, not_expensive),
-        "optimal": _crossing(xs, too_cheap, too_expensive),
-        "indifference": _crossing(xs, not_cheap, not_expensive),
+        "marginal_cheapness": _middle(_crossing(xs, too_cheap, not_cheap)),
+        "marginal_expensiveness": _middle(_crossing(xs, too_expensive, not_expensive)),
+        "optimal": _middle(optimal),
+        "optimal_range": list(optimal) if optimal and optimal[1] > optimal[0] else None,
+        "indifference": _middle(_crossing(xs, not_cheap, not_expensive)),
         "curves": {
             "price": xs,
             "too_cheap": too_cheap,

@@ -214,6 +214,9 @@ def _run_job(job_id: str, obj, budget: float, provider: str, image: bytes | None
             report=f"/reports/{out_dir.name}/report.html",
             cost=res["usage"]["total"].get("cost_usd", 0.0),
             partial=res.get("partial"),
+            partial_kind=res.get("partial_kind"),
+            answered=res.get("answered"),
+            requested=res.get("requested"),
             headline=(res.get("summary") or {}).get("headline"),
         )
     except Exception as e:
