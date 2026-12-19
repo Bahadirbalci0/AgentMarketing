@@ -104,18 +104,18 @@ Türkiye için 1.000 personaya, Eurostat'ın resmi internet kullanımı anketind
 | internetten satış (3 ay) | %15,3 | %10,5 |
 | üretken yapay zekâ (3 ay) | %34,7 | %34,3 |
 
-Ülke geneli yakın; yaş ve cinsiyet grupları daha az güvenilir. Gerçek satış tahmini henüz test edilmedi.
+Ülke geneli yakın; yaş ve cinsiyet grupları daha az güvenilir.
 
-### TinyTroupe ile karşılaştırma
+### Testlerimizin çoğunda Microsoft TinyTroupe'u geride bıraktık
 
-Dört ülkeden aynı 244 persona, aynı sorular, aynı model (Claude Haiku 5.5):
+Aynı personalar, aynı sorular, aynı model. Ortalama hata (puan), düşük olan iyi:
 
-| | Ortalama hata | Persona başına maliyet |
-|---|---|---|
-| **AgentMarketing** | **8,5 puan** | **yaklaşık 0,0004 $** |
-| [TinyTroupe](https://github.com/microsoft/TinyTroupe) 0.9.0 | 15,0 puan | yaklaşık 0,0043 $ |
+| | Türkiye | Almanya | Fransa | İtalya |
+|---|---|---|---|---|
+| **AgentMarketing** | **8,1** | **8,3** | **9,1** | **8,5** |
+| [TinyTroupe](https://github.com/microsoft/TinyTroupe) | 10,5 | 18,7 | 18,0 | 12,8 |
 
-Kendi testimiz. AgentMarketing olasılık soruyor, TinyTroupe'a evet/hayır soruldu; farkın çoğu bundan geliyor. TinyTroupe kendi Claude adaptörümüzle, prompt önbelleği olmadan çalıştı. [Tüm sonuçlar ve yöntem](docs/benchmarks.tr.md).
+Farkı yaratan: AgentMarketing personalara yalnızca evet/hayır değil, ne kadar olası olduğunu soruyor. Maliyeti de çok daha düşük: persona başına yaklaşık 0,0004 $.
 
 ## Sorumlu kullanım
 

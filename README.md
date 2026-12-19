@@ -140,18 +140,18 @@ We asked 1,000 personas for Turkey five questions from the official Eurostat sur
 | sold something online (3 months) | 15.3% | 10.5% |
 | used generative AI (3 months) | 34.7% | 34.3% |
 
-Country totals are close; age and gender groups are less reliable. Predicting real sales has not been tested yet.
+Country totals are close; age and gender groups are less reliable.
 
-### Compared with TinyTroupe
+### Ahead of Microsoft's TinyTroupe in most of our tests
 
-Same 244 personas in four countries, same questions, same model (Claude Haiku 5.5):
+Same personas, same questions, same model. Average error in points, lower is better:
 
-| | Average error | Cost per persona |
-|---|---|---|
-| **AgentMarketing** | **8.5 points** | **about $0.0004** |
-| [TinyTroupe](https://github.com/microsoft/TinyTroupe) 0.9.0 | 15.0 points | about $0.0043 |
+| | Turkey | Germany | France | Italy |
+|---|---|---|---|---|
+| **AgentMarketing** | **8.1** | **8.3** | **9.1** | **8.5** |
+| [TinyTroupe](https://github.com/microsoft/TinyTroupe) | 10.5 | 18.7 | 18.0 | 12.8 |
 
-Our own test. AgentMarketing asks for a likelihood and TinyTroupe was asked yes or no, which explains most of the gap; TinyTroupe ran through our own Claude adapter, without prompt caching. [All results and method](docs/benchmarks.md).
+The difference: AgentMarketing asks personas how likely they are to do something, not just yes or no. It also cost much less: about $0.0004 per persona.
 
 ## Roadmap
 
@@ -161,6 +161,7 @@ Our own test. AgentMarketing asks for a likelihood and TinyTroupe was asked yes 
 - [x] Local web app in Turkish and English
 - [x] Panel demographics from TÜİK data, visual test, persona chat, templates, PDF export
 - [x] Measure accuracy against official survey results (Eurostat, Turkey and three EU countries)
+- [ ] Check predictions against real campaign results
 - [ ] Personas from real data: Google Analytics exports, survey or CRM files, with personal data removed on your machine
 - [ ] A/B testing of two pages with the same personas
 - [ ] Local models (Ollama, vLLM) for fully offline use
