@@ -11,6 +11,18 @@ AgentMarketing is a free, open-source app that runs on your computer. Describe w
 
 > **Read the results as a first screen, not as the truth.** The answers come from AI personas, not real customers. Simulated panels tend to be more positive and less varied than real people. Use AgentMarketing to drop weak ideas early and cheaply and to decide what to test with real customers.
 
+## What it looks like
+
+Describe the product and the audience, choose the questions, and see the estimated cost before you start:
+
+![The campaign test form, filled in for a coffee subscription](docs/app-en.png)
+
+The report opens in your browser (this example is in Turkish; reports can also be in English):
+
+![First part of a sample report in Turkish: purchase interest, price sensitivity chart and purchase intent at three prices](docs/report-tr.png)
+
+**[Open the full sample report (PDF, Turkish)](docs/sample-report-tr.pdf)**: a made-up coffee subscription, 20 personas, $0.07. Nobody in the panel gave a clear yes; the report shows why (two packs a month is too much, and people want to taste it and see the price first). The answers come from a run on 18 December 2026, before purchase was asked as a likelihood. The price points were recalculated with the current code, and the written summary is left out because it quoted the old ones.
+
 ## How it compares
 
 | | Hosted synthetic research tools | AgentMarketing |
@@ -119,6 +131,22 @@ We check the panel against official survey results that the personas never see. 
 | used social networks (3 months) | 75–76% | 82.8% | 49–61% | 62.7% |
 | sold something online (3 months) | 13–16% | 10.5% | 17–18% | 27.8% |
 | used generative AI (3 months) | 34–36% | 34.3% | 31–33% | 41.9% |
+
+A larger run for Turkey (19 December 2026, 1,000 personas: seeds 23 and 29, 500 each):
+
+| Share of people who… | Panel | Official | Difference (points) |
+|---|---|---|---|
+| bought something online (12 months) | 59.9% | 56.0% | +3.9 |
+| used internet banking (3 months) | 68.0% | 69.2% | −1.2 |
+| used social networks (3 months) | 72.9% | 82.8% | −9.9 |
+| sold something online (3 months) | 15.3% | 10.5% | +4.8 |
+| used generative AI (3 months) | 34.7% | 34.3% | +0.4 |
+
+More personas did not fix the differences between groups, so they are a bias of the panel and not chance. Online shopping is too low at ages 25–34 (75% against 83%) and too high at 65–74 (24% against 10%), and the gap between men and women in internet banking is too small (71% and 65% against 82% and 56%).
+
+These questions are about general behaviour. Whether the panel predicts sales, prices or the winning message of a real campaign **has not been tested yet**.
+
+What we learned from the smaller runs:
 
 - Mean absolute error over all groups (sex, age bands) and four countries (Turkey, Germany, France, Italy): about 9–11 points, also on the four questions we never tuned on.
 - Country totals are close for Turkey and Italy; Germany and France come out too low on several questions.

@@ -11,6 +11,18 @@ AgentMarketing, kendi bilgisayarında çalışan ücretsiz ve açık kaynak bir 
 
 > **Sonuçları ilk eleme olarak oku, kesin gerçek olarak değil.** Cevaplar gerçek müşterilerden değil, yapay zekâ personalarından gelir. Simüle paneller genellikle gerçek insanlardan daha olumlu ve daha az çeşitli cevap verir. AgentMarketing'i zayıf fikirleri erken ve ucuza elemek ve gerçek müşterilerle neyi test edeceğine karar vermek için kullan.
 
+## Nasıl görünüyor
+
+Ürünü ve hedef kitleyi anlat, soruları seç, başlamadan önce tahmini maliyeti gör:
+
+![Kahve aboneliği için doldurulmuş kampanya testi formu](docs/app-tr.png)
+
+Rapor tarayıcında açılır:
+
+![Örnek raporun ilk bölümü: satın alma ilgisi, fiyat duyarlılığı grafiği ve üç fiyatta satın alma niyeti](docs/report-tr.png)
+
+**[Örnek raporun tamamını aç (PDF)](docs/sample-report-tr.pdf)**: uydurma bir kahve aboneliği, 20 persona, 0,07 $. Panelde kimse net bir "evet" demedi; rapor nedenini gösteriyor (ayda iki paket fazla geliyor, insanlar önce tadını ve fiyatını görmek istiyor). Cevaplar 18 Aralık 2026 tarihli bir testten; o sırada satın alma henüz olasılık olarak sorulmuyordu. Fiyat noktaları güncel kodla yeniden hesaplandı, yazılı özet ise eski rakamları andığı için çıkarıldı.
+
 ## Benzerleriyle karşılaştırma
 
 | | Barındırılan sentetik araştırma araçları | AgentMarketing |
@@ -83,6 +95,22 @@ Paneli, personaların hiç görmediği resmi anket sonuçlarıyla karşılaştı
 | sosyal medya (3 ay) | %75–76 | %82,8 | %49–61 | %62,7 |
 | internetten satış (3 ay) | %13–16 | %10,5 | %17–18 | %27,8 |
 | üretken yapay zekâ (3 ay) | %34–36 | %34,3 | %31–33 | %41,9 |
+
+Türkiye için daha büyük bir ölçüm (19 Aralık 2026, 1.000 persona: seed 23 ve 29, 500'er kişi):
+
+| Şunu yapanların oranı | Panel | Resmi | Fark (puan) |
+|---|---|---|---|
+| internetten alışveriş (12 ay) | %59,9 | %56,0 | +3,9 |
+| internet bankacılığı (3 ay) | %68,0 | %69,2 | −1,2 |
+| sosyal medya (3 ay) | %72,9 | %82,8 | −9,9 |
+| internetten satış (3 ay) | %15,3 | %10,5 | +4,8 |
+| üretken yapay zekâ (3 ay) | %34,7 | %34,3 | +0,4 |
+
+Persona sayısını artırmak gruplar arasındaki hataları düzeltmedi; yani bunlar şans değil, panelin yanlılığı. İnternetten alışveriş 25–34 yaşta düşük (%83'e karşı %75), 65–74 yaşta yüksek (%10'a karşı %24) çıkıyor. İnternet bankacılığında kadın-erkek farkı da olduğundan küçük (resmi: erkek %82, kadın %56; panel: %71 ve %65).
+
+Bu sorular genel davranışlarla ilgili. Panelin gerçek bir kampanyanın satışını, fiyatını ya da kazanan mesajını tahmin edip edemediği **henüz test edilmedi**.
+
+Küçük ölçümlerden öğrendiklerimiz:
 
 - Tüm gruplarda (cinsiyet, yaş) ve dört ülkede (Türkiye, Almanya, Fransa, İtalya) ortalama mutlak hata yaklaşık 9–11 puan; buna hiç ayar yapmadığımız dört soru da dahil.
 - Ülke genelinde Türkiye ve İtalya yakın; Almanya ve Fransa birkaç soruda düşük çıkıyor.
