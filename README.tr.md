@@ -23,11 +23,13 @@ Rapor tarayıcında açılır:
 
 **[Örnek raporun tamamını aç (PDF)](docs/sample-report-tr.pdf)**: uydurma bir kahve aboneliği, 20 persona, 0,07 $. (Aralık 2026 testi, yazılı özet olmadan.)
 
+> **Bu örnekteki fiyatlar nasıl okunmalı:** Panel yalnızca 20 kişilik. Van Westendorp optimal fiyatı (374 TL) insanların fiyatı nasıl algıladığını ölçer, satın alma niyetini değil. Bu yüzden 349 TL'de satın alma niyeti %0 çıkabilir. İki sonucu birlikte okuyun.
+
 ## Benzerleriyle karşılaştırma
 
 | | Barındırılan sentetik araştırma araçları | AgentMarketing |
 |---|---|---|
-| Fiyat | Aylık ya da yıllık paketler, yaklaşık 10 $/ay ile 12.500 $/yıl arası | Ücretsiz; API kullanımını ödersin |
+| Fiyat | Ücretli paketler; örneğin [PersonaHive Starter](https://personahive.ai/pricing) 79 $/ay, [Synthetic Users](https://www.syntheticusers.com/pricing) 12.500 $/yıldan başlıyor (19 Aralık 2026'da bakıldı) | Ücretsiz; API kullanımını ödersin |
 | Veri nerede | Sağlayıcının sunucularında | Senin bilgisayarında; prompt’lar seçili API sağlayıcısına gider |
 | Dil | Çoğunlukla İngilizce | Türkçe ve İngilizce |
 | Kaynak kodu | Kapalı | Açık (MIT) |
@@ -104,18 +106,19 @@ Türkiye için 1.000 personaya, Eurostat'ın resmi internet kullanımı anketind
 | internetten satış (3 ay) | %15,3 | %10,5 |
 | üretken yapay zekâ (3 ay) | %34,7 | %34,3 |
 
-Ülke geneli yakın; yaş ve cinsiyet grupları daha az güvenilir.
+Ülke genelinde çoğu sonuç yakın (sosyal medya 10 puan düşük); yaş ve cinsiyet grupları daha az güvenilir. Gerçek satış tahmini henüz test edilmedi. [Tüm sonuçlar ve yöntem](docs/benchmarks.tr.md).
 
-### Testlerimizin çoğunda Microsoft TinyTroupe'u geride bıraktık
+### TinyTroupe ile karşılaştırma
 
-Aynı personalar, aynı sorular, aynı model. Ortalama hata (puan), düşük olan iyi:
+Dört ülkeden aynı 244 persona, aynı beş soru, aynı model (Claude Haiku 5.5). Ortalama hata (puan), düşük olan iyi:
 
-| | Türkiye | Almanya | Fransa | İtalya |
-|---|---|---|---|---|
-| **AgentMarketing** | **8,1** | **8,3** | **9,1** | **8,5** |
-| [TinyTroupe](https://github.com/microsoft/TinyTroupe) | 10,5 | 18,7 | 18,0 | 12,8 |
+| | Türkiye | Almanya | Fransa | İtalya | Ortalama |
+|---|---|---|---|---|---|
+| AgentMarketing, olasılık sorunca (uygulamanın yöntemi) | 8,1 | 8,3 | 9,1 | 8,5 | **8,5** |
+| AgentMarketing, evet/hayır sorunca | 8,7 | 15,2 | 14,8 | 16,1 | 13,7 |
+| [TinyTroupe](https://github.com/microsoft/TinyTroupe) 0.9.0, evet/hayır sorunca | 10,5 | 18,7 | 18,0 | 12,8 | 15,0 |
 
-Farkı yaratan: AgentMarketing personalara yalnızca evet/hayır değil, ne kadar olası olduğunu soruyor. Maliyeti de çok daha düşük: persona başına yaklaşık 0,0004 $.
+Kazanç çoğunlukla sorma biçiminden geliyor. İki araç da evet/hayır sorunca fark kesin konuşmak için çok küçük. TinyTroupe kendi Claude adaptörümüzle, prompt önbelleği olmadan çalıştı. Bu bizim kendi testimiz. [Yöntem, maliyet ve sınırlar](docs/benchmarks.tr.md#tinytroupe-ile-karşılaştırma).
 
 ## Sorumlu kullanım
 
