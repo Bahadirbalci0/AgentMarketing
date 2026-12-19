@@ -6,8 +6,8 @@ Only run this against pages you own or have permission to test.
 
 from __future__ import annotations
 
-import asyncio
 import json
+import logging
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from html import escape
@@ -21,6 +21,8 @@ from .audience import build_panel
 from .pricing import cost_factors
 from .report import CSS, _unique, print_button
 from .study import Study, validate_panel_filters
+
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -193,7 +195,8 @@ async def run_site_test(
         except BudgetExceeded as e:
             partial = str(e)
             break
-        except Exception:
+        except Exception as e:
+            log.warning("debrief failed: %r", e)
             s["debrief"] = None
         ping({"phase": "debrief", "done": i + 1, "total": len(sessions)})
 
@@ -252,7 +255,7 @@ L = {
         "per_persona": "Persona bazında", "persona": "Persona", "confusing": "Kafa karıştıran", "cost": "Bu raporun maliyeti",
         "session_error": "Tarayıcı oturumu hata nedeniyle sona erdi.",
         "partial": "Harcama limitine ulaşıldı; rapor toplanan verilerden üretildi.",
-        "disclaimer": "Bu oturumlar yapay zekâ personalarının gerçek bir tarayıcıda yaptığı denemelerdir, gerçek kullanıcılar değildir. Sorunları erken ve ucuza bulmak için kullanın, önemli kararları gerçek kullanıcılarla doğrulayın.",
+        "disclaimer": "Bu oturumlar yapay zekâ personalarının gerçek bir tarayıcıda yaptığı denemelerdir, gerçek kullanıcılar değildir. Sorunları erken ve ucuza bulmak için kullan, önemli kararları gerçek kullanıcılarla doğrula.",
     },
     "en": {
         "title": "Site Test Report", "task": "Task", "sessions": "sessions", "completed": "Completed the task",

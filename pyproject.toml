@@ -27,7 +27,6 @@ dependencies = [
     "openai>=1.86.0",
     "playwright>=1.48.0",
     "python-dotenv>=1.0.1",
-    "tiktoken>=0.7.0",
 ]
 description = 'Test your idea, campaign or website with a panel of AI customers'
 dynamic = ["version"]

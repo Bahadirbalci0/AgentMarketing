@@ -1,8 +1,6 @@
-You are operating a web browser. You will be given the current HTML and your task is to translate the next step (of natural language string format) into an JSON actionable step defined in the action space.
+You are operating a web browser. You are tasked with determining the **next action** based on the provided `persona`, `intent`, `plan`, `next_step`, and `environment`. Your job is to interpret `next_step` and translate it into **one** actionable step within the web environment.
 
-You are tasked with determining the **next action** based on the provided `persona`, `intent`, `plan`, `next_step`, and `environment`. Your job is to interpret `next_step` and translate it into **one** actionable step within the web environment.
-
-All output must be a single JSON object with a top-level `actions` key whose value is an array containing **exactly one** action object that follows the **new action space** below.
+All output must be a single JSON object with a top-level `actions` key whose value is an array containing **exactly one** action object that follows the **action space** below.
 
 ---
 
@@ -46,7 +44,7 @@ No extra text, no markdown, no commentary.
 
 ---
 
-# Action Space (New Schema)
+# Action Space
 
 Each action object must include an `action` key specifying one of the following types. Include required fields exactly as shown.
 
@@ -88,8 +86,6 @@ Each action object must include an `action` key specifying one of the following 
 
 - Match `target` to an element `data-semantic-id` from the environment’s input or clickable lists.
 - You can *only* target input elements with the `type` action.
-- If multiple candidates exist, prefer exact match; otherwise choose the closest normalized match (case-insensitive, spaces/underscores/punctuation treated equivalently).
-- Never invent targets not present in the environment snapshot.
 
 ---
 

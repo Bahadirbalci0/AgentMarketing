@@ -1,12 +1,11 @@
-import asyncio
 import inspect
 import json
 import logging
 import time
-from typing import Optional, Union
+from typing import Optional
 
 from ..executor.compact import FORMAT_NOTE, compact_html
-from . import context, gpt
+from . import context
 from .gpt import async_chat, load_prompt
 from .memory import Action, Memory, MemoryPiece, Observation, Plan, Reflection, Thought
 
@@ -33,7 +32,6 @@ def system_prompt(prompt: str) -> str:
     return prompt + FORMAT_NOTE if observation_format == "compact" else prompt
 
 
-# context manager to log api calls
 class LogApiCall:
     def __enter__(self):
         Agent.api_call_count += 1
@@ -86,7 +84,6 @@ class Agent:
 
         for denied_word in self.deny_list:
             environment_full = environment_full.replace(denied_word, "***")
-        # print(environment_full)
         logger.info("agent perceiving environment...")
         with LogApiCall():
             request = [
@@ -97,15 +94,18 @@ class Agent:
                 request, json_mode=True, max_tokens=64000, purpose="perceive"
             )
             result = json.loads(result)
-            print(result)
-            self.observation = result["observations"][0]
+            logger.info("observation: %s", result)
+            observations = result["observations"]
+            if observations == []:  # perceive.txt asks for this on an empty page
+                logger.warning("no observations returned for this page")
+                observations = ["The page is empty."]
+            self.observation = observations[0]
             await self.memory.add_memory_piece(
-                Observation(result["observations"][0], self.memory, environment)
+                Observation(self.observation, self.memory, environment)
             )
 
     @staticmethod
     def format_memories(memories: list[MemoryPiece], sort_by_kind=True) -> list[str]:
-        # sort by kind and timestamp
         if sort_by_kind:
             memories = sorted(memories, key=lambda x: (x.kind, x.timestamp))
         importances_str = [
@@ -152,12 +152,7 @@ class Agent:
             await self.memory.add_memory_piece(Thought(thought, self.memory))
 
     async def reflect(self):
-        # we reflect on the most recent memories
-        # two most recent memories (last observasion, reflect, plan, action)
         logger.info("reflecting on memories ...")
-        # memories = [
-        #     i for i in self.memory.memories if i.timestamp >= self.memory.timestamp - 1
-        # ]
         memories = self.memory.memories[self.last_reflect_index :]
         if not memories:
             # nothing new since the last reflection: skip the large-model call
@@ -169,7 +164,6 @@ class Agent:
             "memories": memories,
             "persona": self.persona,
         }
-        # with LogApiCall():
         reflections = await async_chat(
             [
                 {"role": "system", "content": REFLECT_PROMPT},
@@ -187,66 +181,11 @@ class Agent:
         # Don't count our own insights as new material for the next reflection;
         # otherwise every reflection triggers another one.
         self.last_reflect_index = len(self.memory.memories)
-        # todo
-
-        # logger.info(
-        #     f"reflecting on {questions}",
-        # )
-        # reflections = []
-        # answers = []
-        # requests = [
-        #     [
-        #         {
-        #             "role": "system",
-        #             "content": REFLECT_ANSWER_PROMPT,
-        #         },
-        #         {
-        #             "role": "user",
-        #             "content": json.dumps(
-        #                 {
-        #                     "question": q,
-        #                     "memories": self.format_memories(
-        #                         await self.memory.retrieve(q)
-        #                     ),
-        #                 }
-        #             ),
-        #         },
-        #     ]
-        #     for q in questions
-        # ]
-        # results = await asyncio.gather(
-        #     *[
-        #         async_chat(
-        #             r,
-        #             response_format={"type": "json_object"},
-        #         )
-        #         for r in requests
-        #     ]
-        # )
-        # for answer in results:
-        #     answer = json.loads(answer)
-        #     if answer["answer"] != "N/A":
-        #         answers.append(answer)
-        # try:
-        #     for answer in answers:
-        #         reflections.append(
-        #             Reflection(
-        #                 answer["answer"],
-        #                 self.memory,
-        #                 [memories[i] for i in answer["target"]],
-        #             )
-        #         )
-        # except IndexError as e:
-        #     logger.error("Reflection failed: %s", e)
-        #     await self.memory.add_memory_piece(
-        #         Thought("Reflection failed", self.memory)
-        #     )
 
     async def wonder(self):
         logger.info("wondering ...")
-        memories = self.memory.memories[-50:]  # get the last 50 memories
+        memories = self.memory.memories[-50:]
         memories = self.format_memories(memories)
-        # with LogApiCall():
         resp = await async_chat(
             [
                 {"role": "system", "content": WONDER_PROMPT},
@@ -309,21 +248,14 @@ class Agent:
                         },
                     ],
                     json_mode=True,
-                    # enable_thinking=True,
                     model="large",
                     purpose="plan",
                 )
-                # # print(resp)
-                resp = resp
                 resp = json.loads(resp)
                 if "plan" in resp and "rationale" in resp and "next_step" in resp:
-                    # logger.info(
-                    #     "retrieved memory for planning: %s", "\n".join(memories)
-                    # )
                     new_plan = resp["plan"]
-                    rationale = resp["rationale"] if "rationale" in resp else "N/A"
+                    rationale = resp["rationale"]
                     next_step = resp["next_step"]
-                    # make sure they are str
                     if isinstance(new_plan, str) and isinstance(rationale, str):
                         break
                 logger.info("invalid response, rethinking... ")
@@ -375,7 +307,6 @@ class Agent:
                         ),
                     },
                 ],
-                # model="anthropic.claude-3-5-sonnet-20240620-v1:0",
                 json_mode=True,
                 purpose="act",
             )
@@ -387,11 +318,3 @@ class Agent:
             )
 
         return actions["actions"][0]
-
-    async def add_thought(self, thought):
-        await self.memory.add_memory_piece(Thought(thought, self.memory))
-        await self.memory.add_memory_piece(Thought(thought, self.memory))
-        await self.memory.add_memory_piece(Thought(thought, self.memory))
-        await self.memory.add_memory_piece(Thought(thought, self.memory))
-        await self.memory.add_memory_piece(Thought(thought, self.memory))
-        await self.memory.add_memory_piece(Thought(thought, self.memory))

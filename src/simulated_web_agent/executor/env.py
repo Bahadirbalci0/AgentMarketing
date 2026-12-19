@@ -3,12 +3,10 @@ import base64
 import contextlib
 import inspect
 import logging
-import time
 import uuid
 from pathlib import Path
-from typing import Any, Awaitable, Callable, ClassVar, Optional
+from typing import Any, Callable, ClassVar, Optional
 
-import numpy
 from omegaconf import DictConfig, OmegaConf
 from playwright.async_api import Playwright, async_playwright
 
@@ -27,7 +25,6 @@ class ElementHighlight:
         after_hook: Optional[str] = None,
         center: bool = True,
     ):
-        # Automatically get the WebAgentEnv instance from the call stack
         self.env = self._get_env_from_stack()
         self.page = self.env.page
         self.semantic_id = semantic_id
@@ -37,14 +34,6 @@ class ElementHighlight:
         self.center = center
         self.logger = logging.getLogger(__name__)
 
-        # Get headless mode from environment config
-        try:
-            self.headless = bool(
-                getattr(self.env.config.browser.launch_options, "headless", False)
-            )
-        except Exception:
-            self.headless = False
-
     def _get_env_from_stack(self):
         """
         Extract the WebAgentEnv instance from the call stack.
@@ -52,16 +41,13 @@ class ElementHighlight:
         """
         frame = inspect.currentframe()
         try:
-            # Go up the call stack to find the WebAgentEnv instance
             while frame:
                 frame = frame.f_back
                 if frame is None:
                     break
 
-                # Check if 'self' exists in the frame's local variables
                 if "self" in frame.f_locals:
                     potential_env = frame.f_locals["self"]
-                    # Check if it's a WebAgentEnv instance using isinstance
                     if isinstance(potential_env, WebAgentEnv):
                         return potential_env
 
@@ -77,18 +63,15 @@ class ElementHighlight:
         try:
             # Only perform highlighting and scrolling if we have a target element
             if self.semantic_id:
-                # Get the target element
                 selector = f'[parser-semantic-id="{self.semantic_id}"]'
                 locator = self.page.locator(selector).first
 
-                # Ensure element exists
                 count = await locator.count()
                 if count == 0:
                     self.logger.warning(
                         f'Element with parser-semantic-id="{self.semantic_id}" not found, skipping highlight'
                     )
                 else:
-                    # Scroll element into view with smooth behavior
                     if self.center:
                         await self.page.evaluate(
                             """(sel) => {
@@ -278,19 +261,6 @@ class ElementHighlight:
             self.logger.warning(f"Failed to remove element highlight: {e}")
             # Don't raise - cleanup failures shouldn't break the flow
 
-    def pause(self, duration: float = None) -> float:
-        """Generate a pause duration with some randomness (similar to Selenium version)"""
-        if duration is None:
-            duration = max(0.2 + numpy.random.normal(0, 0.05), 0)
-        return duration
-
-    async def sleep(self, duration: float = None):
-        """Async sleep with randomness"""
-        if self.headless:
-            return
-        sleep_time = self.pause(duration)
-        await asyncio.sleep(sleep_time)
-
 
 class WebAgentEnv:
     _shared_playwright: ClassVar[Playwright | None] = None
@@ -325,14 +295,6 @@ class WebAgentEnv:
         self.model_answer: str | None = None  # Model's final answer/response
         self.trace_file_path: str | None = None  # Path to the current trace file
 
-        # Disable evaluation if recording is enabled
-        if getattr(self.config, "recording", {}).get("enabled", False):
-            if hasattr(self.config, "evaluation"):
-                self.config.evaluation.enabled = False
-            self.logger.warning(
-                "Recording is enabled - evaluation disabled to avoid interference"
-            )
-
     @classmethod
     async def _ensure_playwright(cls) -> Playwright:
         """Ensure shared Playwright instance exists and return it"""
@@ -355,10 +317,8 @@ class WebAgentEnv:
             self.logger.debug("Tracing not enabled")
             return
 
-        # Use trace output path directly as file path
         self.trace_file_path = self.config.tracing.output_path
 
-        # Start tracing with configured options
         await self.context.tracing.start(
             screenshots=self.config.tracing.get("screenshots", True),
             snapshots=self.config.tracing.get("snapshots", True),
@@ -382,7 +342,6 @@ class WebAgentEnv:
         try:
             self.logger.info("Starting screen recording setup...")
 
-            # Create a new page for recording identification
             recording_page = await self.context.new_page()
 
             # Set the page title to the current UUID for window identification
@@ -406,7 +365,6 @@ class WebAgentEnv:
             end tell
             """
 
-            # Execute AppleScript
             import subprocess
 
             result = subprocess.run(
@@ -425,7 +383,6 @@ class WebAgentEnv:
 
             await asyncio.sleep(2)
 
-            # Close the recording setup page
             await recording_page.close()
 
         except Exception as e:
@@ -455,35 +412,24 @@ class WebAgentEnv:
         self.task_config = task_config
         self.context_manager = await self._ensure_playwright()
 
-        # Get launch options from config and convert to dict
         launch_options = OmegaConf.to_container(
             self.config.browser.launch_options, resolve=True
         )
 
         if headless is not None:
-            # update both the runtime options AND the config object,
-            # so other code (like highlight_element’s “respect_headless”) reads the same value.
             launch_options["headless"] = bool(headless)
-            try:
-                self.config.browser.launch_options.headless = bool(headless)
-            except Exception:
-                pass
 
-        # Add cache directory if configured
         if hasattr(self.config.browser, "cache_dir") and self.config.browser.cache_dir:
-            # Use absolute path for cache directory
             cache_dir = Path(self.config.browser.cache_dir).resolve()
-            cache_dir.mkdir(parents=True, exist_ok=True)  # Ensure directory exists
+            cache_dir.mkdir(parents=True, exist_ok=True)
             cache_arg = f"--disk-cache-dir={cache_dir}"
             launch_options["args"] = launch_options.get("args", []) + [cache_arg]
             self.logger.info(f"Browser cache configured: {cache_arg}")
 
-        # Get context options from config and convert to dict
         context_options = OmegaConf.to_container(
             self.config.browser.context_options, resolve=True
         )
 
-        # Check if user_data_dir is specified - use launch_persistent_context if so
         user_data_dir = None
         if (
             hasattr(self.config.browser, "user_data_dir")
@@ -492,7 +438,6 @@ class WebAgentEnv:
             user_data_dir = self.config.browser.user_data_dir
 
         if user_data_dir:
-            # Use launch_persistent_context for user data directory
             # Remove --disk-cache-dir from args since persistent context manages its own cache
             persistent_options = {**launch_options, **context_options}
             if "args" in persistent_options:
@@ -512,44 +457,29 @@ class WebAgentEnv:
                 f"Using persistent context with cache in user data dir: {user_data_dir}"
             )
         else:
-            # Regular launch without persistent context
             self.browser = await self.context_manager.chromium.launch(**launch_options)
             self.context = await self.browser.new_context(**context_options)
 
-        # Start tracing if enabled
         await self._setup_tracing()
 
-        # Set default timeout for all locator actions
         self.context.set_default_timeout(self.config.browser.timeouts.default)
 
-        # Add init script if it exists
         init_script_path = Path(self.config.init_script_path)
         if init_script_path.exists():
-            with open(init_script_path) as f:
+            with open(init_script_path, encoding="utf-8") as f:
                 await self.context.add_init_script(f.read())
         else:
             self.logger.warning(f"Init script not found: {init_script_path}")
 
         # Create initial page (or use existing one from persistent context)
         if self.context.pages:
-            # Use existing page from persistent context
             self.page = self.context.pages[0]
         else:
-            # Create new page for regular context
             self.page = await self.context.new_page()
 
-        # Handle authentication before navigating to start_url
-        """
-        if self.task_config and "sites" in self.task_config:
-            required_sites = self.task_config["sites"]
-            await self.ensure_logged_in(required_sites)
-            """
-
-        # Start recording if enabled
         if self.config.recording.enabled:
             await self._start_recording()
 
-        # Navigate to start URL from task config
         if self.task_config and "start_url" in self.task_config:
             await self.page.goto(
                 self.task_config["start_url"],
@@ -566,7 +496,7 @@ class WebAgentEnv:
             page = await self.context.new_page()
             if url:
                 await page.goto(url, wait_until="domcontentloaded")
-            self.page = page  # Make new tab active
+            self.page = page
             return len(self.context.pages) - 1
 
     async def switch_tab(self, tab_id: int) -> None:
@@ -586,19 +516,17 @@ class WebAgentEnv:
                 await page.close()
                 # If we closed the active tab, switch to the currently activated tab from context
                 if page == self.page and self.context.pages:
-                    # Find the currently active/focused tab in the context
                     for p in self.context.pages:
                         try:
                             if await p.evaluate("document.hasFocus()"):
                                 self.page = p
                                 break
-                        except Exception:
-                            continue
+                        except Exception as e:
+                            self.logger.debug(f"Focus check failed for {p.url}: {e}")
                     else:
                         # Fallback to last tab if no focused tab found
                         self.page = self.context.pages[-1]
 
-                    # Ensure the new active page is brought to front
                     await self.page.bring_to_front()
             else:
                 raise ValueError(f"Invalid tab ID: {tab_id}")
@@ -612,12 +540,10 @@ class WebAgentEnv:
 
     async def reset(self):
         """Reset the environment to initial state"""
-        # Close all tabs
         for page in self.context.pages:
             await page.close()
         self.page = await self.context.new_page()
 
-        # Return to start URL from task config
         if self.task_config and "start_url" in self.task_config:
             await self.page.goto(
                 self.task_config["start_url"], wait_until="domcontentloaded"
@@ -722,11 +648,9 @@ class WebAgentEnv:
                 self.logger.error(f"Unknown action: {action_name}")
                 raise ValueError(f"Unknown action: {action_name}")
 
-            # Sleep after action if configured
             if self.config.browser.sleep_after_action > 0:
                 await asyncio.sleep(self.config.browser.sleep_after_action)
 
-            # Return the next observation after executing the action
             observation = await self.observation()
             observation["error"] = None
             return observation
@@ -767,22 +691,6 @@ class WebAgentEnv:
             element = self.page.locator(selector)
             await element.click()
             self.logger.info(f"Clicked element: {semantic_id}")
-
-    async def mouse_move(self, x: int, y: int) -> None:
-        """
-        Move the cursor/mouse to a target coordinate.
-
-        Args:
-            x: The x-coordinate to move the cursor/mouse
-            y: The y-coordinate to move the cursor/mouse
-
-        Example:
-            await env.mouse_move(200, 100)
-        """
-
-        await self.page.mouse.move(x, y)
-
-        self.logger.info(f"Moved mouse to [{x}, {y}]")
 
     async def mouse_click(self, at_x: int = None, at_y: int = None) -> None:
         """
@@ -1058,12 +966,10 @@ class WebAgentEnv:
                 )
             )
 
-            # Race between evaluation and timeout
             done, pending = await asyncio.wait(
                 [evaluate_future, timeout_future], return_when=asyncio.FIRST_COMPLETED
             )
 
-            # Cancel pending tasks
             for task in pending:
                 task.cancel()
                 try:
@@ -1102,7 +1008,6 @@ class WebAgentEnv:
 
         while True:
             try:
-                # Check if our network tracker is available and if network is idle
                 is_idle = await self.page.evaluate(
                     """
                     (idleTimeMs) => {
@@ -1119,14 +1024,12 @@ class WebAgentEnv:
                     self.logger.info("Custom network idle detected (fallback)")
                     break
 
-                # Check timeout
                 if (asyncio.get_event_loop().time() - start_time) >= timeout_seconds:
                     self.logger.warning(
                         f"Custom network idle timeout after {timeout_ms}ms (fallback)"
                     )
                     break
 
-                # Wait a bit before checking again
                 await asyncio.sleep(0.1)
 
             except Exception as e:
@@ -1138,7 +1041,6 @@ class WebAgentEnv:
         parser_script_path = Path(self.config.parser_script_path)
         content = {}
 
-        # Wait for page to be fully loaded and stable
         try:
             self.logger.info("Waiting for page to be fully loaded and stable")
             await self.page.wait_for_load_state(
@@ -1169,16 +1071,8 @@ class WebAgentEnv:
         except Exception as e:
             self.logger.warning(f"Page load wait timeout: {e}")
 
-        # Additional safety check - wait for body element
-        # try:
-        #     await self.page.wait_for_selector(
-        #         "body", timeout=self.config.browser.timeouts.element_wait
-        #     )
-        # except Exception as e:
-        #     self.logger.warning(f"Body element not found: {e}")
-
         if parser_script_path.exists():
-            with open(parser_script_path) as f:
+            with open(parser_script_path, encoding="utf-8") as f:
                 parser_code = f.read()
             try:
                 content = await self.page.evaluate(parser_code)
@@ -1190,26 +1084,12 @@ class WebAgentEnv:
             self.logger.warning(f"Parser script not found: {parser_script_path}")
             content = {"html": await self.page.content()}
 
-        # Add tabs information to the observation
         content["tabs"] = await self._get_tabs_info()
 
-        # Add model answer if available
         content["model_answer"] = self.model_answer
 
-        # Add evaluation information
-        if (
-            self.task_config
-            and "eval" in self.task_config
-            and self.config.get("evaluation", {}).get("enabled", True)
-        ):
-            score = await self.evaluate_task()
-            content["score"] = score
-
-            # Always terminate if model called terminate
-            content["terminated"] = self.model_answer is not None or score != 0.0
-        else:
-            content["score"] = 0.0
-            content["terminated"] = self.model_answer is not None
+        content["score"] = 0.0
+        content["terminated"] = self.model_answer is not None
 
         return content
 
@@ -1243,47 +1123,6 @@ class WebAgentEnv:
             if self.context_manager:  # you use this as the "shared PW" handle
                 await self._cleanup_playwright()
                 self.context_manager = None
-
-    async def _delete_container_with_retry(
-        self,
-        incus_server_url: str,
-        container_name: str,
-        proxy_server: str | None,
-        max_retries: int = 2,
-    ) -> bool:
-        """
-        Delete a container with retry logic.
-
-        Args:
-            incus_server_url: Incus server URL
-            container_name: Name of container to delete
-            proxy_server: Optional proxy server URL for HTTP requests
-            max_retries: Maximum number of retry attempts
-
-        Returns:
-            bool: True if deletion was successful, False otherwise
-        """
-        from rl_web_agent.incus_client import delete_container
-
-        for attempt in range(max_retries + 1):
-            try:
-                await delete_container(
-                    incus_server_url, container_name, proxy_server=proxy_server
-                )
-                self.logger.info(f"🗑️ Deleted container {container_name}")
-                return True
-            except Exception as e:
-                if attempt < max_retries:
-                    self.logger.warning(
-                        f"⚠️ Failed to delete {container_name} (attempt {attempt + 1}/{max_retries + 1}): {e}"
-                    )
-                    await asyncio.sleep(1)  # Wait 1 second before retry
-                else:
-                    self.logger.error(
-                        f"❌ Final failure deleting {container_name}: {e}"
-                    )
-                    return False
-        return False
 
     # ===================================================================
     # DEBUG HELPERS

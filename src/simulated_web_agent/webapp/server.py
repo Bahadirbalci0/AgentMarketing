@@ -232,7 +232,7 @@ def start_job():
         obj = _parse(data.get("kind"), data.get("params") or {})
         budget = float(data.get("budget_usd", 2))
         if not 0 < budget <= 500:
-            raise ValueError("budget_usd must be between 0 and 500")
+            raise ValueError("budget_usd must be more than 0 and at most 500")
         image = _upload_bytes(obj.image) if isinstance(obj, Study) and obj.image else None
     except Exception as e:
         return jsonify({"error": str(e)}), 400

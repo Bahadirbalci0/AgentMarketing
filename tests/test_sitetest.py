@@ -1,6 +1,7 @@
 import asyncio
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -64,3 +65,54 @@ def test_site_test_validation_and_limits():
 
 def test_persona_text_skips_empty_fields():
     assert persona_text({"name": "Ayşe", "age": 30, "city": ""}) == "Name: Ayşe\nAge: 30"
+
+
+def test_session_files_keep_characters_outside_the_windows_code_page(tmp_path, monkeypatch):
+    """A page with a lira sign used to crash the session on Windows."""
+    from simulated_web_agent.main import experiment
+
+    page = "<p>749 ₺</p>"
+
+    class FakePage:
+        async def content(self):
+            return page
+
+    class FakeEnv:
+        def __init__(self, *args, **kwargs):
+            self.page = FakePage()
+
+        async def setup(self, *args, **kwargs):
+            pass
+
+        async def observation(self):
+            return {"html": page, "tabs": []}
+
+        async def step(self, action):
+            return {"html": page, "tabs": [], "terminated": True}
+
+        async def close(self):
+            pass
+
+    class FakePolicy:
+        def __init__(self, *args):
+            self.agent = SimpleNamespace(observation=page, memory=SimpleNamespace(memories=[]))
+
+        async def forward(self, env):
+            return "{}"
+
+        async def close(self):
+            pass
+
+        def get_formatted_memories(self):
+            return page
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(experiment, "WebAgentEnv", FakeEnv)
+    monkeypatch.setattr(experiment, "AgentPolicy", FakePolicy)
+    agents = [{"persona": "p", "intent": "i"}]
+    [trace_dir] = asyncio.run(
+        experiment.experiment_async(agents, "https://example.com", 1, apply_llm_config=False)
+    )
+    assert not (trace_dir / "error.txt").exists()
+    for name in ("simp_html/simp_html_0.html", "raw_html/raw_html_0.html", "observation_trace/observation_trace_0.txt"):
+        assert (trace_dir / name).read_text(encoding="utf-8") == page

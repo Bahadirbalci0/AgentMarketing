@@ -1,29 +1,19 @@
 import asyncio
 import json
+import logging
 import os
-import time
 from pathlib import Path
-from typing import Any, Dict, cast
+from typing import Any, Dict
 
-# anthropic import for claude computer use
 import anthropic
-import yaml
-from anthropic.types.beta import (
-    BetaContentBlockParam,
-    BetaTextBlock,
-    BetaTextBlockParam,
-    BetaToolUseBlockParam,
-)
-
-# client and model for claude compute use tool
 from dotenv import load_dotenv
-
-# from litellm import drop_params, token_counter
 from litellm import register_model
 from litellm.router import Router
 
 from . import anthropic_provider, context, local_embeddings
 from .usage import OPENAI_PRICES, BudgetExceeded, ledger, usage_from_response
+
+logger = logging.getLogger(__name__)
 
 # "anthropic" (default: Claude API directly, local embeddings, only an
 # ANTHROPIC_API_KEY needed), "openai" or "aws" (both through LiteLLM).
@@ -174,7 +164,6 @@ embed_router = Router(
 
 
 load_dotenv()  # load API keys from .env
-anthropic_model = anthropic_provider.LARGE_MODEL
 
 # Errors that a retry cannot fix: stop at once instead of paying for retries.
 NON_RETRYABLE = (BudgetExceeded, anthropic_provider.MissingApiKey, anthropic.AuthenticationError, anthropic.PermissionDeniedError, anthropic.NotFoundError, anthropic.BadRequestError)  # fmt: skip
@@ -194,37 +183,9 @@ def async_retry(times=10):
                     raise
                 except Exception as exc:
                     last_exc = exc
-                    print("got exc", exc)
+                    logger.warning("LLM call failed: %r", exc)
                     await asyncio.sleep(wait)
                     wait = min(wait * 2, max_wait)
-                    pass
-            if last_exc:
-                raise last_exc
-
-        return wrapper
-
-    return func_wrapper
-
-
-def retry(times=10):
-    def func_wrapper(f):
-        def wrapper(*args, **kwargs):
-            wait = 1
-            max_wait = 5
-            last_exc = None
-            for _ in range(times):
-                # noinspection PyBroadException
-                try:
-                    return f(*args, **kwargs)
-                except NON_RETRYABLE:
-                    raise
-                except Exception as exc:
-                    print("got exc", exc)
-                    last_exc = exc
-                    # await asyncio.sleep(wait)
-                    time.sleep(wait)
-                    wait = min(wait * 2, max_wait)
-                    pass
             if last_exc:
                 raise last_exc
 
@@ -279,7 +240,7 @@ def _extract_json_string(text: str) -> str:
     if matches:
         return matches[0]
     else:
-        raise Exception("No JSON object found in the response")
+        raise Exception("The model's reply contains no JSON object")
 
 
 @async_retry()
@@ -294,12 +255,8 @@ async def async_chat(
     **kwargs,
 ):
     """
-    Async chat completion that returns the string LLM output.
-
-    For model and provider information, check the head of /src/simulated_web_agent/agent/gpt.py.
-
-    To add your own preferred LLM for chat completion, simply add the model into each of the liteLLM routers,
-    and change the provider global variable to your custom provider.
+    Async chat completion; returns the reply text. To add a model, add it to the
+    LiteLLM routers in this file and set `provider`.
 
     Args:
         model: "small" for lightweight version of the model
@@ -354,166 +311,35 @@ async def async_chat(
 
         finish_reason = response.choices[0].finish_reason
         if finish_reason != "stop":
-            print("finish_reason:", finish_reason)
-            print("content:", content)
-            print("response:", response)
+            logger.warning("finish_reason: %s", finish_reason)
+            logger.debug("response: %s", response)
 
     if context.api_call_manager.get() and log:
         context.api_call_manager.get().response.append(content)
 
     if json_mode:
-        # Extract JSON substring from the content
         try:
             json_str = _extract_json_string(content)
-            _ = json.loads(json_str)
+            json.loads(json_str)
             return json_str
         except Exception as e:
-            print(e)
-            print(content)
+            logger.warning("Invalid JSON in response: %.500s", content)
             raise Exception("Invalid JSON in response") from e
     return content
 
 
-@retry()
-def chat(
-    messages,
-    model="small",
-    enable_thinking=None,
-    json_mode=False,
-    purpose=None,
-    **kwargs,
-) -> str:
-    """
-    Returns LLM text completion given list of formatted messages.
-
-    Args:
-        model: set to "small" to use the lightweight version of the chat model.
-        messages: List of previous messages
-        enable_thinking: Whether to enable thinking or not. Pass in an integer for custom thinking budget.
-        json_mode: Whether to enable JSON mode or not.
-
-    Returns:
-        String output of the LLM model
-    """
-
-    ledger.check_budget()
-    if provider == "anthropic":
-        content, usage = asyncio.run(
-            anthropic_provider.complete(
-                messages, size="small" if model == "small" else "large", purpose=purpose
-            )
-        )
-        ledger.record(purpose, usage)
-        return content
-
-    router = chat_router if model == "small" else slow_chat_router
-    call_kwargs: Dict[str, Any] = dict(**kwargs)
-    if enable_thinking:
-        call_kwargs["thinking"] = {
-            "type": "enabled",
-            "budget_tokens": enable_thinking
-            if isinstance(enable_thinking, int)
-            else 1024,
-        }
-    if provider == "openai":
-        if key := os.getenv("OPENAI_API_KEY"):
-            call_kwargs.setdefault("api_key", key)
-        if json_mode:
-            call_kwargs["response_format"] = {"type": "json_object"}
-
-    try:
-        response = router.completion(
-            model=provider,
-            messages=with_prompt_cache(messages),
-            drop_params=True,  # do not forward unused params, such as thinking for openai
-            **call_kwargs,
-        )
-        ledger.record(purpose, usage_from_response(response))
-        return response.choices[0].message["content"]
-    except Exception as e:
-        print(messages)
-        print(e)
-        raise e
-
-
 async def embed_text(texts: list[str]) -> list[list[float]]:
     """
-    Embed a list of texts using the provider configured in /src/simulated_web_agent/agent/gpt.py
+    Embed texts locally, or with the provider's model if embedding_provider is "provider".
 
     Returns:
         List of list[float] representing each of the embedded texts
     """
     if provider == "anthropic" or embedding_provider == "local":
         return await local_embeddings.embed(texts)
-    try:
-        response = await embed_router.aembedding(model=provider, input=texts)
-        ledger.record("embedding", usage_from_response(response))
-        return [e["embedding"] for e in response.data]
-    except Exception as e:
-        print(texts)
-        print(e)
-        raise e
-
-
-def chat_anthropic_computer_use(
-    messages,
-    system: BetaTextBlockParam,
-    model=anthropic_model,
-    screen_width: int = 1024,
-    screen_height: int = 768,
-) -> (list[BetaToolUseBlockParam], list[Dict, Any]):
-    """
-    Given a system block and JSON messages, return the tool use block generated by the computer use tool
-    """
-    response = anthropic.Anthropic().beta.messages.create(
-        model=model,
-        max_tokens=1024,
-        tools=[
-            {
-                "type": "computer_20250124",
-                "name": "computer",
-                "display_width_px": screen_width,
-                "display_height_px": screen_height,
-                "display_number": 1,
-            },
-            {
-                "name": "web_browser",
-                "description": "High-level browser controls",
-                "input_schema": {
-                    "type": "object",
-                    "properties": {
-                        "action": {
-                            "type": "string",
-                            "enum": [
-                                "switch_tab",
-                                "forward",
-                                "back",
-                                "new_tab",
-                                "goto_url",
-                                "close_tab",
-                                "terminate",
-                            ],
-                        },
-                        "tab_index": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "description": "Zero-based index for switch_tab and close_tab",
-                        },
-                        "url": {
-                            "type": "string",
-                            "description": "URL input, only required for goto_url and new_tab",
-                        },
-                    },
-                    "required": ["action"],
-                },
-            },
-        ],
-        system=[system],
-        messages=messages,
-        betas=["computer-use-2025-01-24"],
-    )
-
-    return response
+    response = await embed_router.aembedding(model=provider, input=texts)
+    ledger.record("embedding", usage_from_response(response))
+    return [e["embedding"] for e in response.data]
 
 
 def load_prompt(prompt_name):

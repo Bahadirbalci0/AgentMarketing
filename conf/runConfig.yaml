@@ -1,4 +1,4 @@
-# Config for testing main run() function. Will be the same data passed by the POST method
+# Batch run settings, read by: uv run -m src.simulated_web_agent.main.run
 
 total_personas: 20
 concurrency: 10

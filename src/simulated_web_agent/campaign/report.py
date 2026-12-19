@@ -89,7 +89,7 @@ T = {
         "from_audience": "hedef kitle metninden",
         "data": "Veri",
         "panel_caveat": (
-            "Yaş, cinsiyet ve il Türkiye nüfusundaki paylara göre dağıtıldı; bu müşterilerinizin dağılımı değil, "
+            "Yaş, cinsiyet ve il Türkiye nüfusundaki paylara göre dağıtıldı; bu, müşterilerinin dağılımı değil, "
             "bir varsayımdır. Yaş ve il birbirinden bağımsız çekildi."
         ),
         "customer_type": "Müşteri tipi",
@@ -99,8 +99,8 @@ T = {
         "businesses": "İşletmeler",
         "all_sectors": "tüm sektörler",
         "business_caveat": (
-            "Sektör ve çalışan sayısı Türkiye'deki girişim sayılarına göre dağıtıldı; il, firma verisi olmadığı için "
-            "nüfus payına göre yaklaşık çekildi. Personanın firmadaki rolü (sahip, satın alma, kullanıcı) büyüklüğe göre "
+            "Sektör ve çalışan sayısı Türkiye'deki girişim sayılarına göre dağıtıldı. İl bazında firma verisi olmadığı "
+            "için iller yaklaşık olarak nüfus payına göre çekildi. Personanın firmadaki rolü (sahip, satın alma, kullanıcı) büyüklüğe göre "
             "varsayılan ağırlıklarla seçildi."
         ),
         "business_hints": (
@@ -109,8 +109,8 @@ T = {
         "disclaimer": (
             "Bu sonuçlar yapay zekâ personalarından gelir, gerçek müşterilerden değil. "
             "Simüle paneller genellikle gerçek insanlardan daha olumlu ve daha az çeşitli cevap verir: "
-            "satın alma niyetini bir üst sınır olarak okuyun. Raporu fikirleri hızlı ve ucuza elemek ve "
-            "gerçek müşterilerle neyi test edeceğinize karar vermek için kullanın."
+            "satın alma niyetini bir üst sınır olarak oku. Raporu fikirleri hızlı ve ucuza elemek ve "
+            "gerçek müşterilerle neyi test edeceğine karar vermek için kullan."
         ),
     },
     "en": {

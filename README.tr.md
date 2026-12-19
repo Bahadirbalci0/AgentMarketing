@@ -25,10 +25,10 @@ Rapor tarayıcında açılır:
 
 ## Benzerleriyle karşılaştırma
 
-| | Barındırılan sentetik araştırma araçları | AgentMarketing |
+| | Bulutta çalışan sentetik araştırma araçları | AgentMarketing |
 |---|---|---|
 | Fiyat | Ücretli paketler; örneğin [PersonaHive Starter](https://personahive.ai/pricing) 79 $/ay, [Synthetic Users](https://www.syntheticusers.com/pricing) 12.500 $/yıldan başlıyor (19 Aralık 2026'da bakıldı) | Ücretsiz; API kullanımını ödersin |
-| Veri nerede | Sağlayıcının sunucularında | Senin bilgisayarında; prompt’lar seçili API sağlayıcısına gider |
+| Veri nerede | Sağlayıcının sunucularında | Senin bilgisayarında; prompt'lar seçili API sağlayıcısına gider |
 | Dil | Çoğunlukla İngilizce | Türkçe ve İngilizce |
 | Kaynak kodu | Kapalı | Açık (MIT) |
 
@@ -42,7 +42,7 @@ cd AgentMarketing
 uv run agentmarketing
 ```
 
-Uygulama tarayıcında `http://127.0.0.1:8765` adresinde açılır. **Ayarlar**’a git, **Anthropic (Claude)** veya **OpenAI** sağlayıcısını seç, ilgili API anahtarını yapıştır ve kaydet.
+Uygulama tarayıcında `http://127.0.0.1:8765` adresinde açılır. **Ayarlar**'a git, **Anthropic (Claude)** veya **OpenAI** sağlayıcısını seç, ilgili API anahtarını yapıştır ve kaydet.
 
 **Claude API anahtarı almak için:** [platform.claude.com](https://platform.claude.com) adresinde hesap aç, küçük bir kredi yükle ve *API Keys* bölümünden bir anahtar oluştur. Claude Pro ya da Max aboneliği API erişimi içermez; API ayrı ve kullanıma göre ücretlendirilir.
 
@@ -52,11 +52,11 @@ Uygulama tarayıcında `http://127.0.0.1:8765` adresinde açılır. **Ayarlar**�
 uv run playwright install chromium
 ```
 
-İlk çalıştırmada bilgisayarda çalışan küçük bir embedding modeli de (yaklaşık 220 MB) indirilir.
+İlk site testinde, bilgisayarında çalışan küçük bir embedding modeli de (yaklaşık 220 MB) indirilir.
 
 ## Maliyet
 
-Model çağrıları için Anthropic'e ödeme yaparsın; AgentMarketing'in kendisi ücretsiz. Uygulama her testten önce tahmini maliyeti gösterir, belirlediğin harcama limitinde durur ve gerçek maliyeti her raporda yazar.
+Model çağrıları için API sağlayıcına ödeme yaparsın; AgentMarketing'in kendisi ücretsiz. Uygulama her testten önce tahmini maliyeti gösterir, belirlediğin harcama limitinde durur ve gerçek maliyeti her raporda yazar.
 
 | Test | Tahmini maliyet |
 |---|---|
@@ -88,7 +88,7 @@ Kendi testlerimizin gerçek maliyeti (Claude Haiku 5.5, kampanya özeti için ay
 
 Panel gerçekçi bir benimseme segmenti karışımıyla kurulur (çoğu insan erken benimseyen değildir). Bu, yapay zekâ personalarının fazla hevesli olma eğilimini dengeler. Türkiye'deki testlerde her personanın yaşı, cinsiyeti ve ili, belirlediğin ya da hedef kitlede yazdığın aralıkta ("25-40 yaş arası, İstanbul'da yaşayan anneler") resmi nüfus verisinden (TÜİK; yaş ve cinsiyet için Eurostat üzerinden) çekilir. Rapor panelin nasıl kurulduğunu yazar; ülke nüfus payları bir varsayımdır, müşterilerinin dağılımı değildir.
 
-İşletmelere satıyorsan "Müşterilerin kim?" sorusunda *İşletmeler*i (ya da *İkisi de*: örneğin gönderenleri firma, alıcıları birey olan bir lojistik sitesi; panel yarı yarıya bölünür) seç. İşletme personaları firmalardaki karar vericilerdir: Türkiye için sektör ve büyüklük girişim sayılarından (Eurostat iş demografisi, TÜİK derlemesi), il nüfus payından, personanın rolü (sahip, satın alma, günlük kullanıcı) firma büyüklüğüne göre çekilir. Sektörü daraltmak için hedef kitlede yaz ("e-ticaret satıcıları, üreticiler"). Türkiye dışında modele yalnızca büyüklük ve rol ipuçları verilir.
+İşletmelere satıyorsan "Müşterilerin kim?" sorusunda *İşletmeler* seçeneğini işaretle. Müşterilerin hem firma hem bireyse *İkisi de* seçeneğini kullan (örneğin gönderenleri firma, alıcıları birey olan bir lojistik sitesi); panel yarı yarıya bölünür. İşletme personaları firmalardaki karar vericilerdir: Türkiye için sektör ve büyüklük girişim sayılarından (Eurostat iş demografisi, TÜİK derlemesi), il nüfus payından, personanın rolü (sahip, satın alma, günlük kullanıcı) firma büyüklüğüne göre çekilir. Sektörü daraltmak için hedef kitlede yaz ("e-ticaret satıcıları, üreticiler"). Türkiye dışında modele yalnızca büyüklük ve rol ipuçları verilir.
 
 Şablonlar (yeni ürün fikri, fikir karşılaştırma, fiyat algısı, kampanya zamanlaması, isim veya slogan testi) doğru soruları hazır seçer. Testten sonra istediğin personayla sohbet edip ek sorular sorabilirsin.
 
