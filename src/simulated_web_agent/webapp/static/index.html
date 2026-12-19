@@ -39,6 +39,7 @@
         <select id="template">
           <option value="" data-i18n="tpl_blank"></option>
           <option value="idea" data-i18n="tpl_idea"></option>
+          <option value="compare" data-i18n="tpl_compare"></option>
           <option value="pricing" data-i18n="tpl_pricing"></option>
           <option value="timing" data-i18n="tpl_timing"></option>
           <option value="name" data-i18n="tpl_name"></option>
@@ -65,11 +66,25 @@
 
       <h2 data-i18n="questions"></h2>
       <div class="module">
+        <label class="check"><input type="checkbox" name="ask_ideas"> <b data-i18n="m_ideas"></b> <span class="muted" data-i18n="m_ideas_hint"></span></label>
+        <label class="sub"><span data-i18n="f_ideas"></span><textarea name="ideas" rows="3" data-ph="ph_ideas"></textarea></label>
+      </div>
+      <div class="module">
         <label class="check"><input type="checkbox" name="ask_price" checked> <b data-i18n="m_price"></b> <span class="muted" data-i18n="m_price_hint"></span></label>
         <label class="sub"><span data-i18n="f_prices"></span><input name="candidate_prices" data-ph="ph_prices"></label>
       </div>
       <div class="module">
         <label class="check"><input type="checkbox" name="ask_timing" checked> <b data-i18n="m_timing"></b> <span class="muted" data-i18n="m_timing_hint"></span></label>
+        <label class="sub"><span data-i18n="f_shop"></span><select name="shop">
+          <option value="" data-i18n="shop_all"></option>
+          <option value="G47_FOOD" data-i18n="shop_food"></option>
+          <option value="G47_NF_CLTH" data-i18n="shop_clothes"></option>
+          <option value="G475" data-i18n="shop_home"></option>
+          <option value="G474" data-i18n="shop_tech"></option>
+          <option value="G476" data-i18n="shop_books"></option>
+          <option value="G47_NF_HLTH" data-i18n="shop_health"></option>
+          <option value="G4791" data-i18n="shop_online"></option>
+        </select></label>
       </div>
       <div class="module">
         <label class="check"><input type="checkbox" name="ask_concepts"> <b data-i18n="m_concepts"></b> <span class="muted" data-i18n="m_concepts_hint"></span></label>

@@ -8,7 +8,11 @@ import pytest
 
 from simulated_web_agent.agent.usage import BudgetExceeded
 from simulated_web_agent.campaign import Study, estimate_cost, run_study
-from simulated_web_agent.campaign.analysis import price_ladder, van_westendorp
+from simulated_web_agent.campaign.analysis import (
+    price_ladder,
+    rank_ideas,
+    van_westendorp,
+)
 from simulated_web_agent.campaign.audience import assign_segments
 from simulated_web_agent.campaign.interview import (
     MAYBE_FROM,
@@ -66,7 +70,6 @@ def fake_chat_factory(study):
                         "too_expensive": base * 1.6,
                         "intent_at": {"149": r.randint(2, 5), "249": r.randint(1, 4), "349": r.randint(1, 3)},
                     },
-                    "timing": {"best_month": r.choice([1, 9, 10, 11]), "why": "kış geliyor"},
                     "concepts": {"ratings": {"C1": 4, "C2": 3, "C3": 2}, "preferred": "C1", "why": "net"},
                     "channels": ["instagram", "search_engine", "not_a_channel"],
                     "hesitation": "Fiyat yüksek olabilir",
@@ -172,14 +175,12 @@ def test_clean_answer_rejects_out_of_order_prices_and_bad_values():
             "interest": 9,
             "would_buy": "Definitely",
             "price": {"too_cheap": 300, "cheap": 100, "expensive": 200, "too_expensive": 400},
-            "timing": {"best_month": 13},
             "concepts": {"ratings": {"C1": "4"}, "preferred": "C9"},
         },
         study,
     )
     assert a["interest"] is None and a["would_buy"] is None
     assert a["price"] is None
-    assert a["timing"]["best_month"] is None
     assert a["concepts"]["ratings"]["C1"] == 4 and a["concepts"]["preferred"] is None
 
 
@@ -190,12 +191,11 @@ def test_van_westendorp_on_a_known_panel():
     assert vw["marginal_cheapness"] <= vw["optimal"] <= vw["marginal_expensiveness"] <= 160
 
 
-def test_price_ladder_picks_highest_revenue():
+def test_price_ladder_reports_shares_without_picking_a_price():
     answers = [{"intent_at": {"100": 5, "200": 4}}, {"intent_at": {"100": 5, "200": 2}}]
     rows = price_ladder(answers, [100, 200])
     assert rows[0]["likely_share"] == 1.0 and rows[1]["likely_share"] == 0.5
-    assert rows[0]["revenue_index"] == rows[1]["revenue_index"] == 100
-    assert sum(r["best"] for r in rows) == 1
+    assert all(set(r) == {"price", "n", "likely_share"} for r in rows)
 
 
 def test_study_validation():
@@ -376,3 +376,75 @@ def test_credit_running_out_at_the_summary_is_reported(tmp_path):
     chat, _ = _out_of_credit_after(study, 0, purpose="campaign_summary")
     res = asyncio.run(run_study(study, out_dir=tmp_path, chat=chat))
     assert res["partial_kind"] == "provider" and res["answered"] == 10
+
+
+def test_report_gives_no_price_or_month_advice(tmp_path):
+    study = make_study()
+    chat, _ = fake_chat_factory(study)
+    seen = {}
+
+    async def spy(messages, **kw):
+        seen.setdefault(kw["purpose"], []).append(messages)
+        return await chat(messages, **kw)
+
+    asyncio.run(run_study(study, out_dir=tmp_path, chat=spy))
+    html = (tmp_path / "report.html").read_text(encoding="utf-8")
+    # the summary model never sees the price answers or months, and its price and month advice is not shown
+    stats = json.loads(seen["campaign_summary"][0][1]["content"])["stats"]
+    assert "price" not in stats and "timing" not in stats
+    assert "199 TL" not in html
+    assert "Bu bölüm bir fiyat önerisi değildir" in html
+    assert "Optimal fiyat" not in html and "en yüksek gelir" not in html
+    assert all("best_month" not in m[0]["content"] for m in seen["campaign_answer"])
+    assert "100 gerçek başlık testinde" in html
+
+
+def test_busiest_months_come_from_official_data(tmp_path):
+    study = make_study(personas=3, shop="G476")
+    chat, _ = fake_chat_factory(study)
+    res = asyncio.run(run_study(study, out_dir=tmp_path, chat=chat))
+    assert res["stats"]["timing"]["top"][0] == 9  # books and stationery: back to school
+    html = (tmp_path / "report.html").read_text(encoding="utf-8")
+    assert "Eurostat" in html and "Kitap, kırtasiye" in html
+
+    abroad = make_study(personas=3, country="Germany", currency="EUR", language="en")
+    chat, _ = fake_chat_factory(abroad)
+    res = asyncio.run(run_study(abroad, out_dir=tmp_path / "de", chat=chat))
+    assert res["stats"]["timing"] is None
+    assert "no official monthly sales data" in (tmp_path / "de" / "report.html").read_text(encoding="utf-8")
+    with pytest.raises(ValueError):
+        make_study(shop="nope")
+
+
+def test_ideas_are_ranked_in_their_own_question(tmp_path):
+    ideas = ["Filtre kahve aboneliği", "Soğuk demleme seti", "<b>Hediye</b> kutusu"]
+    study = make_study(ask_ideas=True, ideas=ideas)
+    chat, _ = fake_chat_factory(study)
+    orders = set()
+
+    async def with_ideas(messages, **kw):
+        req = json.loads(messages[1]["content"])
+        if "items" in req:
+            assert "product" not in req  # ideas are judged without the main product
+            orders.add(tuple(req["items"]))
+            n = len(req["you_are"]["name"])
+            return json.dumps({"I1": 20 + n % 2, "I2": "60%", "I3": 59 + n % 3})
+        assert "Soğuk demleme seti" not in messages[1]["content"]
+        return await chat(messages, **kw)
+
+    res = asyncio.run(run_study(study, out_dir=tmp_path, chat=with_ideas))
+    rows = res["stats"]["ideas"]
+    assert len(orders) > 1  # shown in a different order to different personas
+    assert rows[-1]["key"] == "I1" and not rows[-1]["close_to_first"]
+    html = (tmp_path / "report.html").read_text(encoding="utf-8")
+    assert "Ürün fikri karşılaştırması" in html and "&lt;b&gt;Hediye" in html and "<b>Hediye</b>" not in html
+    with pytest.raises(ValueError):
+        make_study(ask_ideas=True, ideas=["tek"])
+
+
+def test_rank_ideas_marks_what_the_panel_cannot_separate():
+    noisy = [{"ideas": {"I1": 50 + (20 if i % 2 else -20), "I2": 51 - (20 if i % 2 else -20), "I3": 5}} for i in range(20)]
+    rows = rank_ideas([*noisy, {"ideas": {"I1": None, "I2": None, "I3": None}}], ["a", "b", "c"])
+    assert [r["key"] for r in rows] == ["I2", "I1", "I3"]
+    assert [r["close_to_first"] for r in rows] == [False, True, False]
+    assert rows[0]["n"] == 20 and rank_ideas([], ["a", "b"]) == []

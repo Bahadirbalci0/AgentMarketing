@@ -6,7 +6,7 @@
 
 AgentMarketing, kendi bilgisayarında çalışan ücretsiz ve açık kaynak bir uygulama. Ne çıkarmak istediğini ve kimin için olduğunu anlatırsın; her birinin kendi yaşı, geliri, alışkanlıkları ve tutumu olan yapay zekâ personalarından oluşan bir panel ne düşündüğünü söyler. Sonunda Türkçe ya da İngilizce bir rapor alırsın.
 
-- **Kampanya ve fikir testi.** Hangi fiyat aralığı kabul edilebilir? Hangi ayda çıkmak mantıklı? Hangi slogan ya da teklif daha iyi çalışır? Hedef kitlene hangi kanallardan ulaşılır? İnsanları satın almaktan ne alıkoyuyor? Kendi sorularını da ekleyebilirsin.
+- **Kampanya ve fikir testi.** Ürün fikirlerinden hangisi daha çok alıcı bulur? İnsanları satın almaktan ne alıkoyuyor? Hedef kitlene hangi kanallardan ulaşılır? Mesajların hakkında ne düşünüyorlar? Kendi sorularını da ekleyebilirsin.
 - **Site ve tanıtım sayfası testi.** Personalar sayfanı gerçek bir tarayıcıda açar ve bir görevi yapmaya çalışır (kayıt olmak, satın almak, fiyatı bulmak). Kimin başardığını, nerede takıldıklarını ve neyin kafalarını karıştırdığını görürsün.
 
 > **Sonuçları ilk eleme olarak oku, kesin gerçek olarak değil.** Cevaplar gerçek müşterilerden değil, yapay zekâ personalarından gelir. Simüle paneller genellikle gerçek insanlardan daha olumlu ve daha az çeşitli cevap verir. AgentMarketing'i zayıf fikirleri erken ve ucuza elemek ve gerçek müşterilerle neyi test edeceğine karar vermek için kullan.
@@ -19,11 +19,9 @@ AgentMarketing, kendi bilgisayarında çalışan ücretsiz ve açık kaynak bir 
 
 Rapor tarayıcında açılır:
 
-![Örnek raporun ilk bölümü: satın alma ilgisi, fiyat duyarlılığı grafiği ve üç fiyatta satın alma niyeti](docs/report-tr.png)
+![Örnek rapordan bir bölüm: satın alma olasılığına göre sıralanmış dört ürün fikri ve personaların fiyatı nasıl gördüğü](docs/report-tr.png)
 
-**[Örnek raporun tamamını aç (PDF)](docs/sample-report-tr.pdf)**: uydurma bir kahve aboneliği, 20 persona, 0,07 $. (Aralık 2026 testi, yazılı özet olmadan.)
-
-> **Bu örnekteki fiyatlar nasıl okunmalı:** Panel yalnızca 20 kişilik. Van Westendorp optimal fiyatı (374 TL) insanların fiyatı nasıl algıladığını ölçer, satın alma niyetini değil. Bu yüzden 349 TL'de satın alma niyeti %0 çıkabilir. İki sonucu birlikte okuyun.
+**[Örnek raporun tamamını aç (PDF)](docs/sample-report-tr.pdf)**: uydurma bir kahve aboneliği, 20 persona, 0,07 $. (Aralık 2026 testi.)
 
 ## Benzerleriyle karşılaştırma
 
@@ -72,17 +70,17 @@ Kendi testlerimizin gerçek maliyeti (Claude Haiku 5.5, kampanya özeti için ay
 
 | Test | Persona | Maliyet |
 |---|---|---|
-| Kampanya testi: fiyat, üç mesaj ve bir ek soru | 20 | 0,07 $ |
+| Kampanya testi: dört fikir, fiyat, üç mesaj ve bir ek soru | 20 | 0,07 $ |
 | Anket karşılaştırması, Türkiye, beş soru | 500 | 0,25 $ |
 | Anket karşılaştırması, dört ülke, beş soru | 1.400 | 0,61 $ |
 
 ## Kampanya raporunda neler var
 
 - Satın alma ilgisi ve evet / belki / hayır dağılımı, genel ve benimseme segmentine göre (yenilikçilerden geride kalanlara)
-- Van Westendorp fiyat duyarlılığı: kabul edilebilir fiyat aralığı, optimal fiyat ve kayıtsızlık noktası
-- Aday fiyatlarında satın alma niyeti ve gelir endeksi
-- Ürünü çıkarmak ya da kampanya yapmak için en uygun aylar
-- Konsept / mesaj karşılaştırması (her personaya farklı sırayla gösterilir)
+- Ürün fikri karşılaştırması: 2–8 fikir, satın alma olasılığına göre sıralı
+- Personaların fiyatı nasıl gördüğü (Van Westendorp ve aday fiyatların); fiyat önerisi değildir
+- Mağaza türüne göre satışların yoğun olduğu aylar, resmi Eurostat verisinden (yalnızca Türkiye)
+- Konsept / mesaj karşılaştırması: panelin tercihi, kazanan tahmini değil
 - Kanallar, satın almama sebepleri, ikna edecek şeyler, personalardan sözler, kendi sorularına cevaplar
 - İsteğe bağlı görsel testi: reklam, ambalaj, logo ya da afiş yükle; ne kadar beğenildiğini ve nedenini gör
 - Bu rakamlardan yazılmış kısa bir özet ve öneriler
@@ -92,33 +90,49 @@ Panel gerçekçi bir benimseme segmenti karışımıyla kurulur (çoğu insan er
 
 İşletmelere satıyorsan "Müşterilerin kim?" sorusunda *İşletmeler*i (ya da *İkisi de*: örneğin gönderenleri firma, alıcıları birey olan bir lojistik sitesi; panel yarı yarıya bölünür) seç. İşletme personaları firmalardaki karar vericilerdir: Türkiye için sektör ve büyüklük girişim sayılarından (Eurostat iş demografisi, TÜİK derlemesi), il nüfus payından, personanın rolü (sahip, satın alma, günlük kullanıcı) firma büyüklüğüne göre çekilir. Sektörü daraltmak için hedef kitlede yaz ("e-ticaret satıcıları, üreticiler"). Türkiye dışında modele yalnızca büyüklük ve rol ipuçları verilir.
 
-Şablonlar (yeni ürün fikri, fiyat belirleme, kampanya zamanlaması, isim veya slogan testi) doğru soruları hazır seçer. Testten sonra istediğin personayla sohbet edip ek sorular sorabilirsin.
+Şablonlar (yeni ürün fikri, fikir karşılaştırma, fiyat algısı, kampanya zamanlaması, isim veya slogan testi) doğru soruları hazır seçer. Testten sonra istediğin personayla sohbet edip ek sorular sorabilirsin.
 
 ## Ne kadar doğru?
 
-Türkiye için 1.000 personaya, Eurostat'ın resmi internet kullanımı anketinden beş soru sorduk; anket rakamlarını göstermedik:
+**Türkiye'yi iyi tanıyor.** 1.000 personaya resmi Eurostat anketinden beş soru sorduk, rakamları göstermedik. Beş sonucun dördü resmi sonuca 5 puandan yakın çıktı:
 
-| Şunu yapanların oranı | Panel | Resmi |
+| Şunu yapanların oranı | Panel | Resmi | Kaynak |
+|---|---|---|---|
+| üretken yapay zekâ (3 ay) | %34,7 | %34,3 | [Eurostat](https://doi.org/10.2908/ISOC_AI_IAIU) |
+| internet bankacılığı (3 ay) | %68,0 | %69,2 | [Eurostat](https://doi.org/10.2908/ISOC_CI_AC_I) |
+| internetten alışveriş (12 ay) | %59,9 | %56,0 | [Eurostat](https://doi.org/10.2908/ISOC_EC_IB20) |
+| internetten satış (3 ay) | %15,3 | %10,5 | [Eurostat](https://doi.org/10.2908/ISOC_CI_AC_I) |
+| sosyal medya (3 ay) | %72,9 | %82,8 | [Eurostat](https://doi.org/10.2908/ISOC_CI_AC_I) |
+
+**Hangi ürünün daha çok alınacağını iyi sıralıyor.** 40 market ürününde panelin sıralaması, ABD'de 2.058 gerçek kişiyle yapılan araştırmadaki "alırım" cevaplarına yakın çıktı (sıra korelasyonu 0,74). Kaynak: Twin-2K-500 [verisi](https://huggingface.co/datasets/LLM-Digital-Twin/Twin-2K-500) ve [makalesi](https://arxiv.org/abs/2505.17479).
+
+### Microsoft TinyTroupe'tan daha ucuz ve daha isabetli
+
+Anket testimizde, aynı model ve aynı personalarla:
+
+| | AgentMarketing | [Microsoft TinyTroupe](https://github.com/microsoft/TinyTroupe) 0.9.0 |
 |---|---|---|
-| internetten alışveriş (12 ay) | %59,9 | %56,0 |
-| internet bankacılığı (3 ay) | %68,0 | %69,2 |
-| sosyal medya (3 ay) | %72,9 | %82,8 |
-| internetten satış (3 ay) | %15,3 | %10,5 |
-| üretken yapay zekâ (3 ay) | %34,7 | %34,3 |
+| Ortalama hata (düşük olan iyi) | **8,5 puan** | 15,0 puan |
+| 1.000 persona maliyeti | **yaklaşık 0,44 $** | yaklaşık 4,30 $ |
 
-Ülke genelinde çoğu sonuç yakın (sosyal medya 10 puan düşük); yaş ve cinsiyet grupları daha az güvenilir. Gerçek satış tahmini henüz test edilmedi. [Tüm sonuçlar ve yöntem](docs/benchmarks.tr.md).
+Dört ülkenin dördünde de hatamız daha düşük çıktı. <sub>Kendi testimiz: 244 persona, internet kullanımıyla ilgili beş soru. AgentMarketing olasılık, TinyTroupe evet/hayır sordu; farkın çoğu bundan geliyor. TinyTroupe kendi adaptörümüzle, prompt önbelleği olmadan çalıştı.</sub>
 
-### TinyTroupe ile karşılaştırma
+[Tüm testler, yöntem ve sınırlar](docs/benchmarks.tr.md)
 
-Dört ülkeden aynı 244 persona, aynı beş soru, aynı model (Claude Haiku 5.5). Ortalama hata (puan), düşük olan iyi:
+## Kaynaklar ve makaleler
 
-| | Türkiye | Almanya | Fransa | İtalya | Ortalama |
-|---|---|---|---|---|---|
-| AgentMarketing, olasılık sorunca (uygulamanın yöntemi) | 8,1 | 8,3 | 9,1 | 8,5 | **8,5** |
-| AgentMarketing, evet/hayır sorunca | 8,7 | 15,2 | 14,8 | 16,1 | 13,7 |
-| [TinyTroupe](https://github.com/microsoft/TinyTroupe) 0.9.0, evet/hayır sorunca | 10,5 | 18,7 | 18,0 | 12,8 | 15,0 |
+Testlerde ve uygulamada kullandıklarımız:
 
-Kazanç çoğunlukla sorma biçiminden geliyor. İki araç da evet/hayır sorunca fark kesin konuşmak için çok küçük. TinyTroupe kendi Claude adaptörümüzle, prompt önbelleği olmadan çalıştı. Bu bizim kendi testimiz. [Yöntem, maliyet ve sınırlar](docs/benchmarks.tr.md#tinytroupe-ile-karşılaştırma).
+- [Eurostat](https://ec.europa.eu/eurostat): internet kullanımı anketleri ve [aylık perakende satışları](https://doi.org/10.2908/STS_TRTU_M)
+- Toubia vd., 2025, [Twin-2K-500](https://arxiv.org/abs/2505.17479): 2.058 Amerikalının cevapları
+- Matias vd., 2021, [The Upworthy Research Archive](https://doi.org/10.1038/s41597-021-00934-7): gerçek başlık testleri
+- Salem vd., 2025, [TinyTroupe](https://arxiv.org/abs/2507.09788): Microsoft'un persona simülasyonu
+- Lu vd., 2025, [UXAgent](https://arxiv.org/abs/2504.09407): site testi motorunun temeli
+
+Aynı konuda okunabilecek araştırmalar:
+
+- Maier vd., 2025, [LLMs Reproduce Human Purchase Intent](https://arxiv.org/abs/2510.08338)
+- Brand, Israeli ve Ngwe, 2023, [Using LLMs for Market Research](https://doi.org/10.2139/ssrn.4395751)
 
 ## Sorumlu kullanım
 

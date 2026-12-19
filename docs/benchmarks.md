@@ -24,7 +24,7 @@ A larger run for Turkey (19 December 2026, 1,000 personas: seeds 23 and 29, 500 
 
 More personas did not fix the differences between groups, so they are a bias of the panel and not chance. Online shopping is too low at ages 25–34 (75% against 83%) and too high at 65–74 (24% against 10%), and the gap between men and women in internet banking is too small (71% and 65% against 82% and 56%).
 
-These questions are about general behaviour. Whether the panel predicts sales, prices or the winning message of a real campaign **has not been tested yet**.
+These questions are about general behaviour. Questions closer to buying are [below](#buying-prices-months-and-headlines). Predicting the real sales of a campaign **has not been tested yet**.
 
 What we learned from the smaller runs:
 
@@ -58,3 +58,28 @@ How to read this:
 - TinyTroupe simulates people who think, act and talk to each other, which takes more and longer calls (about 35,000 input tokens per persona here). It can do things this survey does not measure.
 - This is our own test, on five questions about internet use. It says nothing about predicting sales.
 - The code and raw results of this comparison are not in the repository yet, so others cannot repeat it for now.
+
+## Buying, prices, months and headlines
+
+December 2026, Claude Haiku 5.5 personas. Pass marks were set before looking at the real answers.
+
+| Question | Compared with | Result |
+|---|---|---|
+| Which product would more people buy? | 2,058 US adults, 40 grocery products at random prices ([Twin-2K-500](https://huggingface.co/datasets/LLM-Digital-Twin/Twin-2K-500)) | Rank correlation 0.74 (95% range 0.53–0.87). Ranking cheaper products first gives 0.62 |
+| How many would buy? | same | 38% against 43%; 9 points average error per product. Guessing the same average for every product gives 10.8 |
+| Which price? | same | Failed, see below |
+| Why do people not buy online? | [Eurostat 2021](https://doi.org/10.2908/ISOC_EC_INB21), Turkey, 8 reasons | Rank correlation 0.64, just at the pass mark; 11 points average error. France 0.67, Germany 0.36 |
+| Which month sells most? | [Eurostat monthly sales](https://doi.org/10.2908/STS_TRTU_M), Turkey, 8 types of shop | Top month in the official top three for 5 of 8. Always answering September gives 6 |
+| Which headline gets more clicks? | 100 [Upworthy](https://upworthy.natematias.com/) A/B tests | 51 of 100, chance. Asking Claude Sonnet 5.5 directly, without personas: 70 |
+| Which title gets more votes? | 150 pairs of Reddit posts with the same image | 73 of 150, chance. Claude Sonnet directly: 57%, below our pass mark of 59% |
+
+**Prices.** Share who would buy, with the app's question at candidate prices:
+
+| Price, as % of the normal price | 20 | 60 | 100 | 140 | 180 |
+|---|---|---|---|---|---|
+| People | 70% | 55% | 40% | 27% | 20% |
+| Panel | 44% | 35% | 6% | 1% | 0% |
+
+Choosing the panel's best price would have lost 33% of the possible revenue; keeping the normal price, 10%. That is why the report no longer recommends a price.
+
+Limits: the buying answers are what people said, not real purchases, and cover well-known US products. For new products, Turkish products and slogans we have no such test. The code and raw results of these tests are not in the repository yet.

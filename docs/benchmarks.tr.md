@@ -24,7 +24,7 @@ Türkiye için daha büyük bir ölçüm (19 Aralık 2026, 1.000 persona: seed 2
 
 Persona sayısını artırmak gruplar arasındaki hataları düzeltmedi; yani bunlar şans değil, panelin yanlılığı. İnternetten alışveriş 25–34 yaşta düşük (%83'e karşı %75), 65–74 yaşta yüksek (%10'a karşı %24) çıkıyor. İnternet bankacılığında kadın-erkek farkı da olduğundan küçük (resmi: erkek %82, kadın %56; panel: %71 ve %65).
 
-Bu sorular genel davranışlarla ilgili. Panelin gerçek bir kampanyanın satışını, fiyatını ya da kazanan mesajını tahmin edip edemediği **henüz test edilmedi**.
+Bu sorular genel davranışlarla ilgili. Satın almaya daha yakın sorular [aşağıda](#satın-alma-fiyat-ay-ve-başlık). Panelin gerçek bir kampanyanın satışını tahmin edip edemediği **henüz test edilmedi**.
 
 Küçük ölçümlerden öğrendiklerimiz:
 
@@ -58,3 +58,28 @@ Bu sonuçlar nasıl okunmalı:
 - TinyTroupe düşünen, davranan ve birbiriyle konuşan insanları simüle ediyor; bu yüzden daha çok ve daha uzun çağrı yapıyor (burada persona başına yaklaşık 35.000 girdi token'ı). Bu anketin ölçmediği şeyleri yapabiliyor.
 - Bu bizim kendi testimiz ve internet kullanımıyla ilgili beş soruya dayanıyor. Satış tahmini hakkında bir şey söylemiyor.
 - Bu karşılaştırmanın kodu ve ham sonuçları henüz repoda değil; yani şimdilik başkaları testi tekrarlayamaz.
+
+## Satın alma, fiyat, ay ve başlık
+
+Aralık 2026, Claude Haiku 5.5 personaları. Geçme sınırlarını gerçek cevaplara bakmadan önce belirledik.
+
+| Soru | Neyle karşılaştırdık | Sonuç |
+|---|---|---|
+| Hangi ürünü daha çok kişi alır? | 2.058 Amerikalı, rastgele fiyatlarla 40 market ürünü ([Twin-2K-500](https://huggingface.co/datasets/LLM-Digital-Twin/Twin-2K-500)) | Sıra korelasyonu 0,74 (%95 aralığı 0,53–0,87). Ucuz ürünü öne koymak 0,62 veriyor |
+| Kaç kişi alır? | aynı | %43'e karşı %38; ürün başına ortalama 9 puan hata. Her ürüne aynı ortalamayı söylemek 10,8 veriyor |
+| Hangi fiyat? | aynı | Başarısız, aşağıda |
+| İnsanlar neden internetten almaz? | [Eurostat 2021](https://doi.org/10.2908/ISOC_EC_INB21), Türkiye, 8 neden | Sıra korelasyonu 0,64, tam geçme sınırında; ortalama 11 puan hata. Fransa 0,67, Almanya 0,36 |
+| En çok hangi ay satılır? | [Eurostat aylık satışları](https://doi.org/10.2908/STS_TRTU_M), Türkiye, 8 mağaza türü | 8 türün 5'inde resmi ilk üçe girdi. Hep eylül demek 6 veriyor |
+| Hangi başlık daha çok tıklanır? | 100 [Upworthy](https://upworthy.natematias.com/) A/B testi | 100'de 51, şans düzeyi. Personasız, doğrudan Claude Sonnet 5.5'e sorunca 70 |
+| Hangi başlık daha çok oy alır? | Aynı görselli 150 Reddit paylaşım çifti | 150'de 73, şans düzeyi. Doğrudan Claude Sonnet %57; %59'luk geçme sınırının altında |
+
+**Fiyat.** Uygulamanın aday fiyat sorusunda alacağını söyleyenler:
+
+| Fiyat, normal fiyatın yüzdesi | 20 | 60 | 100 | 140 | 180 |
+|---|---|---|---|---|---|
+| İnsanlar | %70 | %55 | %40 | %27 | %20 |
+| Panel | %44 | %35 | %6 | %1 | %0 |
+
+Panelin en iyi bulduğu fiyatı seçmek olası gelirin %33'ünü, normal fiyatta kalmak %10'unu kaybettirirdi. Rapor bu yüzden artık fiyat önermiyor.
+
+Sınırlar: satın alma cevapları insanların söyledikleri, gerçek alışveriş değil; ürünler de tanınmış ABD ürünleri. Yeni ürünler, Türk ürünleri ve sloganlar için böyle bir testimiz yok. Bu testlerin kodu ve ham sonuçları henüz repoda değil.

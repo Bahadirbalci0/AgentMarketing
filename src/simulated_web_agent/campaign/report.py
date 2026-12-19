@@ -27,26 +27,39 @@ T = {
         "summary": "Özet",
         "findings": "Bulgular",
         "recommendations": "Öneriler",
-        "rec_price": "Fiyat",
-        "rec_timing": "Zamanlama",
         "rec_message": "Mesaj",
         "rec_channels": "Kanallar",
         "next_steps": "Sonraki adımlar",
         "cautions": "Dikkat",
         "price": "Fiyat",
+        "price_title": "Fiyat algısı",
+        "price_note": (
+            "Bu bölüm bir fiyat önerisi değildir. Panel, gerçek insanlarla karşılaştırdığımız testte normal fiyatları bile "
+            "pahalı buldu. Rakiplerinin fiyatından başla ve birkaç fiyatı gerçek müşterilerle dene."
+        ),
         "vw": "Fiyat duyarlılığı (Van Westendorp)",
-        "acceptable": "Kabul edilebilir aralık",
-        "optimal": "Optimal fiyat noktası",
-        "indifference": "Kayıtsızlık noktası",
+        "acceptable": "Personaların kabul edilebilir bulduğu aralık",
         "ladder": "Aday fiyatlarda satın alma niyeti",
         "likely": "Muhtemelen alır (4-5/5)",
-        "revenue": "Gelir endeksi",
-        "best": "en yüksek gelir",
-        "timing": "En uygun ay",
+        "timing": "Satışların yoğun olduğu aylar",
+        "timing_note": (
+            "{shop}: Türkiye'deki mağazaların satış miktarı, ortalama bir aya göre. Kaynak: {source}, {start} – {end}. "
+            "Panelin tahmini değil, resmi veridir; senin ürünün farklı olabilir."
+        ),
+        "timing_none": "Uygulamada bu ülke için resmi aylık satış verisi yok, bu yüzden ay gösterilmiyor.",
+        "ideas": "Ürün fikri karşılaştırması",
+        "idea_likelihood": "Ortalama satın alma olasılığı",
+        "idea_first": "ilk sırada",
+        "idea_close": "ilkine çok yakın",
+        "ideas_note": (
+            "Sıralamaya bak, yüzdeleri satış tahmini olarak okuma. Aynı soru biçimiyle 40 tanınmış ABD market ürününü "
+            "sorduğumuzda panelin sıralaması 2.058 gerçek kişinin cevaplarına yakın çıktı; yeni ürünlerde denenmedi."
+        ),
         "months": ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"],
         "concepts": "Mesaj / konsept karşılaştırması",
         "rating": "Ortalama beğeni",
         "preferred": "Tercih eden",
+        "concepts_note": "Bu, panelin tercihidir; kazananı göstermez. 100 gerçek başlık testinde panel kazananı 51 kez bildi, yani şans düzeyinde. Seçenekleri gerçek kişilerle dene.",
         "channels": "Kanallar",
         "image": "Görsel testi",
         "appeal": "Ortalama beğeni (1-5)",
@@ -68,7 +81,6 @@ T = {
         "partial_limit": "Harcama limitine ulaşıldı; rapor toplanan cevaplardan üretildi.",
         "partial_provider": "API sağlayıcısı çağrıları reddettiği için test yarıda kaldı (örneğin kredi bitti veya anahtar geçersiz); rapor toplanan cevaplardan üretildi.",
         "shortfall": "İstenen {requested} personadan {answered} tanesi cevap verdi. Sonuçlar yalnızca bu cevaplara dayanıyor.",
-        "optimal_range": "{low} ile {high} arasında hiçbir persona fiyatı çok ucuz ya da çok pahalı bulmadı veya iki görüş dengede kaldı. Optimal nokta bu aralığın ortasıdır; tek bir kesin fiyat olarak okumayın.",
         "not_enough": "Yeterli geçerli cevap yok.",
         "panel_built": "Panel nasıl kuruldu",
         "ages": "yaş",
@@ -119,26 +131,39 @@ T = {
         "summary": "Summary",
         "findings": "Findings",
         "recommendations": "Recommendations",
-        "rec_price": "Price",
-        "rec_timing": "Timing",
         "rec_message": "Message",
         "rec_channels": "Channels",
         "next_steps": "Next steps",
         "cautions": "Cautions",
         "price": "Price",
+        "price_title": "How personas see the price",
+        "price_note": (
+            "This section is not a price recommendation. Compared with real people in our test, the panel found even normal "
+            "prices too high. Start from your competitors' prices and try a few with real customers."
+        ),
         "vw": "Price sensitivity (Van Westendorp)",
-        "acceptable": "Acceptable range",
-        "optimal": "Optimal price point",
-        "indifference": "Indifference point",
+        "acceptable": "Range the personas find acceptable",
         "ladder": "Purchase intent at candidate prices",
         "likely": "Likely to buy (4-5/5)",
-        "revenue": "Revenue index",
-        "best": "highest revenue",
-        "timing": "Best month",
+        "timing": "Busiest sales months",
+        "timing_note": (
+            "{shop}: sales volume of shops in Turkey compared with an average month. Source: {source}, {start} – {end}. "
+            "This is official data, not the panel's guess; your product may differ."
+        ),
+        "timing_none": "The app has no official monthly sales data for this country, so no month is shown.",
+        "ideas": "Product idea comparison",
+        "idea_likelihood": "Average purchase likelihood",
+        "idea_first": "first",
+        "idea_close": "very close to the first",
+        "ideas_note": (
+            "Look at the order; do not read the percentages as a sales forecast. Asked the same way about 40 well-known US "
+            "grocery products, the panel's order came close to the answers of 2,058 real people; new products were not tested."
+        ),
         "months": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
         "concepts": "Message / concept comparison",
         "rating": "Average appeal",
         "preferred": "Preferred by",
+        "concepts_note": "This is the panel's preference, not the winner. On 100 real headline tests the panel picked the winner 51 times, the same as chance. Try the options with real people.",
         "channels": "Channels",
         "image": "Visual test",
         "appeal": "Average appeal (1-5)",
@@ -160,7 +185,6 @@ T = {
         "partial_limit": "The spending limit was reached; the report uses the answers collected so far.",
         "partial_provider": "The test stopped early because the API provider refused the calls (for example, the credit ran out or the key is invalid); the report uses the answers collected so far.",
         "shortfall": "{answered} of the {requested} personas requested gave an answer. The results rest on those answers only.",
-        "optimal_range": "Between {low} and {high}, no persona found the price too cheap or too expensive, or the two views balanced out. The optimal point is the middle of that range; do not read it as one exact price.",
         "not_enough": "Not enough valid answers.",
         "panel_built": "How the panel was built",
         "ages": "years",
@@ -414,9 +438,9 @@ def render_report(
         if summary.get("findings"):
             h.append(f"<h3>{escape(t['findings'])}</h3><ul>" + "".join(f"<li>{escape(str(x))}</li>" for x in summary["findings"]) + "</ul>")
         rec = summary.get("recommendations") or {}
-        if rec:
+        if any(rec.get(key) for key in ("message", "channels")):
             h.append(f"<h3>{escape(t['recommendations'])}</h3><table>")
-            for key in ("price", "timing", "message", "channels"):
+            for key in ("message", "channels"):
                 if rec.get(key):
                     h.append(f"<tr><th style='width:22%'>{escape(t['rec_' + key])}</th><td>{escape(str(rec[key]))}</td></tr>")
             h.append("</table>")
@@ -425,40 +449,48 @@ def render_report(
                 h.append(f"<h3>{escape(t[key])}</h3><ul>" + "".join(f"<li>{escape(str(x))}</li>" for x in summary[key]) + "</ul>")
         h.append("</section>")
 
+    ideas = stats.get("ideas")
+    if ideas:
+        h.append(f"<section class='card'><h2>{escape(t['ideas'])}</h2><table><tr><th></th><th class='num'>{escape(t['idea_likelihood'])}</th></tr>")
+        for i, r in enumerate(ideas):
+            label = t["idea_first"] if i == 0 else t["idea_close"] if r["close_to_first"] else ""
+            pill = f"<span class='pill'>{escape(label)}</span>" if label else ""
+            h.append(f"<tr><td>{i + 1}. {escape(r['text'])}{pill}</td><td class='num'>{pct(r['likelihood'])}</td></tr>")
+        h.append(f"</table><p class='muted'>{escape(t['ideas_note'])}</p></section>")
+
     price = stats.get("price")
     if price:
-        h.append(f"<section class='card'><h2>{escape(t['price'])}</h2>")
+        h.append(f"<section class='card'><h2>{escape(t['price_title'])}</h2><p class='note'>{escape(t['price_note'])}</p>")
         vw = price.get("van_westendorp")
         if vw:
             h.append(f"<h3>{escape(t['vw'])}</h3>")
-            h.append(
-                f"<p>{escape(t['acceptable'])}: <b>{_money(vw['marginal_cheapness'], cur)} – {_money(vw['marginal_expensiveness'], cur)}</b>"
-                f" · {escape(t['optimal'])}: <b>{_money(vw['optimal'], cur)}</b>"
-                f" · {escape(t['indifference'])}: <b>{_money(vw['indifference'], cur)}</b></p>"
-            )
-            if vw.get("optimal_range"):
-                low, high = (_money(x, cur) for x in vw["optimal_range"])
-                h.append(f"<p class='muted'>{escape(t['optimal_range']).format(low=low, high=high)}</p>")
+            h.append(f"<p>{escape(t['acceptable'])}: <b>{_money(vw['marginal_cheapness'], cur)} – {_money(vw['marginal_expensiveness'], cur)}</b></p>")
             h.append(_vw_svg(vw, t, cur))
         if price.get("ladder"):
-            h.append(f"<h3>{escape(t['ladder'])}</h3><table><tr><th>{escape(t['price'])}</th><th class='num'>{escape(t['likely'])}</th><th class='num'>{escape(t['revenue'])}</th></tr>")
+            h.append(f"<h3>{escape(t['ladder'])}</h3><table><tr><th>{escape(t['price'])}</th><th class='num'>{escape(t['likely'])}</th></tr>")
             for r in price["ladder"]:
-                best = f"<span class='pill'>{escape(t['best'])}</span>" if r.get("best") else ""
-                h.append(f"<tr><td>{_money(r['price'], cur)}{best}</td><td class='num'>{pct(r['likely_share'])}</td><td class='num'>{r['revenue_index']:,.1f}</td></tr>")
+                h.append(f"<tr><td>{_money(r['price'], cur)}</td><td class='num'>{pct(r['likely_share'])}</td></tr>")
             h.append("</table>")
         h.append("</section>")
 
-    timing = stats.get("timing")
-    if timing:
-        rows = [(t["months"][m - 1], v, pct(v)) for m, v in timing["months"].items()]
-        h.append(f"<section class='card'><h2>{escape(t['timing'])}</h2>{_bar_rows(rows)}</section>")
+    if study.ask_timing:
+        timing = stats.get("timing")
+        h.append(f"<section class='card'><h2>{escape(t['timing'])}</h2>")
+        if timing:
+            rows = [(t["months"][m - 1], v, ("+" if v >= 1 else "−") + pct(abs(v - 1))) for m, v in timing["months"].items()]
+            start, end = timing["period"]
+            note = t["timing_note"].format(shop=timing["shop"][lang], source=timing["source"], start=start, end=end)
+            h.append(f"{_bar_rows(rows)}<p class='muted'>{escape(note)}</p>")
+        else:
+            h.append(f"<p class='muted'>{escape(t['timing_none'])}</p>")
+        h.append("</section>")
 
     if stats.get("concepts"):
         h.append(f"<section class='card'><h2>{escape(t['concepts'])}</h2><table><tr><th></th><th class='num'>{escape(t['rating'])}</th><th class='num'>{escape(t['preferred'])}</th></tr>")
         for c in sorted(stats["concepts"], key=lambda c: -(c["preferred_share"] or 0)):
             rating = f"{c['mean_rating']:.2f}" if c["mean_rating"] is not None else "–"
             h.append(f"<tr><td>{escape(c['text'])}</td><td class='num'>{rating}</td><td class='num'>{pct(c['preferred_share'])}</td></tr>")
-        h.append("</table></section>")
+        h.append(f"</table><p class='muted'>{escape(t['concepts_note'])}</p></section>")
 
     visual = stats.get("image")
     if visual and visual["n"]:

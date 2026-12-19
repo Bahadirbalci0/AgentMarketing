@@ -28,14 +28,17 @@ SUMMARY_SYSTEM = """You are a senior market researcher. You get the aggregated r
 Write a short, practical brief for a founder or marketer, in {language_name}:
 - Base every claim on the numbers or quotes given. Do not invent data.
 - Say plainly when the signal is weak, mixed or the panel is small.
-- Recommendations must be concrete: a price or range, a month or window, which message, which channels, what to test next with real customers.
-- Refer to concepts by their text, never by their key (C1, C2...).
+- Recommendations must be concrete: which message, which channels, what to test next with real customers.
+- Never recommend, estimate or judge a specific price or month, in any field: the panel is not reliable on either. If price comes up as a hesitation, report it as a hesitation and advise starting from competitors' prices and testing with real customers.
+- The panel's favourite message is only a preference: it did not predict the winner in real headline tests. Present it as the one to try first against the others, not as the winner.
+- If stats has "ideas", they are ranked by the panel's purchase likelihood: lead with that ranking. Treat ideas with close_to_first as level with the first, and do not read the percentages as sales forecasts.
+- Refer to concepts and ideas by their text, never by their key (C1, I2...).
 - If stats has "image", the panel rated an attached visual (ad, packaging, logo or poster) from 1 to 5: say how it landed and what to change in the message recommendation.
 - stats.expected_buyers is the panel's mean chance of actually buying (0-1); the would_buy yes/maybe/no split is drawn from those chances. Lead with expected_buyers when talking about demand.
 - Remember the known bias of simulated panels: they are usually more positive and less varied than real customers, so treat purchase intent as an upper bound.
 
 Return JSON only:
-{{"headline": str, "findings": [str], "recommendations": {{"price": str, "timing": str, "message": str, "channels": str}}, "next_steps": [str], "cautions": [str]}}"""
+{{"headline": str, "findings": [str], "recommendations": {{"message": str, "channels": str}}, "next_steps": [str], "cautions": [str]}}"""
 
 
 def estimate_cost(
@@ -49,6 +52,8 @@ def estimate_cost(
     per_persona = 0.0006 + 0.0001 * len(study.custom_questions)
     if study.ask_price and study.candidate_prices:
         per_persona += 0.0003  # separate price-intent question
+    if study.ask_ideas:
+        per_persona += 0.0003  # ideas are compared in their own question
     if study.image or with_image:
         per_persona += IMAGE_TOKENS * anthropic_provider.PRICES["claude-haiku-5-5"][0] / 1e6
     expected = study.personas * per_persona * small + 0.05 * large
@@ -102,8 +107,6 @@ def _samples(study: Study, personas: list[dict], answers: list[dict], k: int = 4
             "hesitation": a.get("hesitation"),
             "convince": a.get("convince"),
         }
-        if a.get("timing"):
-            row["timing_why"] = a["timing"].get("why")
         if a.get("concepts"):
             row["concept_why"] = a["concepts"].get("why")
         if a.get("custom"):
@@ -115,12 +118,9 @@ def _samples(study: Study, personas: list[dict], answers: list[dict], k: int = 4
 
 
 def _compact_stats(stats: dict) -> dict:
-    """Stats without the long curve arrays, for the summary prompt."""
-    out = json.loads(json.dumps(stats, default=str))
-    vw = (out.get("price") or {}).get("van_westendorp")
-    if vw:
-        vw.pop("curves", None)
-    return out
+    """Stats for the summary prompt, without the price answers and months: the
+    summary must not turn those into advice."""
+    return {k: v for k, v in stats.items() if k not in ("price", "timing")}
 
 
 async def summarize(study: Study, stats: dict, personas, answers, chat) -> dict:
