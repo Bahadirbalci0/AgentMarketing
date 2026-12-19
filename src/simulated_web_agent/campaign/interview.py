@@ -1,9 +1,11 @@
 """Ask each persona the study's questions and validate the answers.
 
 Everything is asked in one call, with the study's image attached if it has
-one, except purchase intent at the candidate prices: that comes in a second
-call, so the open price questions (Van Westendorp) are answered without
-seeing, and anchoring on, the prices the founder has in mind.
+one, except two things. Purchase intent at the candidate prices comes in a
+second call, so the open price questions (Van Westendorp) are answered without
+seeing, and anchoring on, the prices the founder has in mind. Ideas to compare
+get their own call, asked the way we checked against real people
+(docs/benchmarks.md).
 
 The headline purchase answer is a 0-100 likelihood, not a yes/maybe/no pick:
 asked directly, models pile onto one option and overstate buying. The
@@ -40,6 +42,13 @@ Return JSON only, with exactly these fields:
 {schema}"""
 
 
+IDEAS_SYSTEM = """You are role-playing one real person answering a market research questionnaire.
+Answer only as this person would, from their income, habits, household and attitude.
+Be honest, not polite: if this person would not buy, say so. Think about this person's actual budget, what they use and what they pay today for alternatives.
+Where the profile says nothing, answer as people like this would on average, not as a stereotype.
+For each item, give the likelihood from 0 to 100 that this person would purchase it.
+Return JSON only: {"<item key>": <0-100>, ...} with every item."""
+
 HORIZON_MONTHS = 6  # window the purchase likelihood refers to
 MAYBE_FROM = 30  # likelihood (0-100) from which a non-buyer counts as "maybe"
 WOULD_BUY = ("yes", "maybe", "no")
@@ -69,11 +78,6 @@ def answer_schema(study: Study, concept_keys: list[str], persona_id: int = 0) ->
             "too_expensive": f"price in {study.currency} at which it is too expensive to consider",
         }
         schema["price"] = price
-    if study.ask_timing:
-        schema["timing"] = {
-            "best_month": "1-12, the month you would most likely buy or respond to a campaign for this",
-            "why": "short reason",
-        }
     if study.ask_concepts:
         schema["concepts"] = {
             "ratings": {k: "1-5 appeal" for k in concept_keys},
@@ -135,7 +139,7 @@ async def interview(
     schema = answer_schema(study, [k for k, _ in sorted(keyed)], persona["id"])
     language_name = "Turkish" if study.language == "tr" else "English"
 
-    async def ask(schema: dict, briefing: dict, image: Optional[str] = None) -> dict:
+    async def ask(schema: dict, briefing: dict, image: Optional[str] = None, system: Optional[str] = None) -> dict:
         text = json.dumps(briefing, ensure_ascii=False)
         content: Any = text
         if image:
@@ -147,7 +151,7 @@ async def interview(
             [
                 {
                     "role": "system",
-                    "content": SYSTEM.format(
+                    "content": system or SYSTEM.format(
                         language_name=language_name,
                         horizon=HORIZON_MONTHS,
                         schema=json.dumps(schema, indent=1, ensure_ascii=False),
@@ -182,6 +186,13 @@ async def interview(
         if not isinstance(answer.get("price"), dict):
             answer["price"] = {}
         answer["price"]["intent_at"] = found or {}
+    if study.ask_ideas:
+        items = _shuffled([(f"I{i + 1}", text) for i, text in enumerate(study.ideas)], study, persona["id"], "ideas")
+        answer["ideas"] = await ask(
+            {},
+            {"you_are": briefing["you_are"], "country": study.country, "items": dict(items)},
+            system=IDEAS_SYSTEM,
+        )
     return clean_answer(answer, study, persona["id"])
 
 
@@ -238,13 +249,10 @@ def clean_answer(a: dict, study: Study, persona_id: int = 0) -> dict:
             _price_key(price): _num(intents.get(_price_key(price)), 1, 5)
             for price in study.candidate_prices
         }
-    if study.ask_timing:
-        t = a.get("timing") or {}
-        month = _num(t.get("best_month"), 1, 12)
-        out["timing"] = {
-            "best_month": int(month) if month else None,
-            "why": str(t.get("why", "") or "")[:300],
-        }
+    if study.ask_ideas:
+        given = a.get("ideas") if isinstance(a.get("ideas"), dict) else {}
+        keys = [f"I{i + 1}" for i in range(len(study.ideas))]
+        out["ideas"] = {k: _num(str(given.get(k, "")).rstrip("% "), 0, 100) for k in keys}
     if study.ask_concepts:
         c = a.get("concepts") or {}
         keys = [f"C{i + 1}" for i in range(len(study.concepts))]

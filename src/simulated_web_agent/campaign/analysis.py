@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from collections import Counter
-from statistics import mean
+from statistics import mean, stdev
 from typing import Any, Optional
 
+from .season import season
 from .study import Study
 
 
@@ -88,21 +89,42 @@ def van_westendorp(points: list[dict]) -> Optional[dict]:
 
 
 def price_ladder(answers: list[dict], prices: list[float]) -> list[dict]:
-    """Share likely to buy (4 or 5 of 5) at each candidate price, and a revenue
-    index (price x share) to compare prices, as in Gabor-Granger testing."""
+    """Share of personas likely to buy (4 or 5 of 5) at each candidate price.
+
+    No best price is picked: against real answers on 40 products, the panel
+    found even normal prices too high, and the price it favoured was worse than
+    simply keeping the market price (docs/benchmarks.md).
+    """
     rows = []
     for price in prices:
         key = str(int(price)) if float(price).is_integer() else str(price)
         scores = [a["intent_at"].get(key) for a in answers if a.get("intent_at")]
         scores = [s for s in scores if s is not None]
         likely = _share([s >= 4 for s in scores])
-        rows.append(
-            {"price": price, "n": len(scores), "likely_share": likely, "revenue_index": price * likely}
+        rows.append({"price": price, "n": len(scores), "likely_share": likely})
+    return rows
+
+
+def rank_ideas(answers: list[dict], ideas: list[str]) -> list[dict]:
+    """Ideas by mean purchase likelihood (0-1), highest first.
+
+    ``close_to_first`` marks ideas the panel does not clearly separate from the
+    first one: the same personas' difference is within two standard errors.
+    """
+    rated = [a["ideas"] for a in answers if a.get("ideas")]
+    rows = []
+    for i, text in enumerate(ideas):
+        key = f"I{i + 1}"
+        scores = [r[key] for r in rated if r.get(key) is not None]
+        if scores:
+            rows.append({"key": key, "text": text, "n": len(scores), "likelihood": mean(scores) / 100})
+    rows.sort(key=lambda r: -r["likelihood"])
+    for row in rows:
+        first = rows[0]["key"]
+        gaps = [r[first] - r[row["key"]] for r in rated if r.get(first) is not None and r.get(row["key"]) is not None]
+        row["close_to_first"] = row["key"] != first and (
+            len(gaps) < 5 or mean(gaps) <= 2 * stdev(gaps) / len(gaps) ** 0.5
         )
-    if rows:
-        best = max(rows, key=lambda r: r["revenue_index"])
-        for r in rows:
-            r["best"] = r is best and best["revenue_index"] > 0
     return rows
 
 
@@ -137,14 +159,9 @@ def analyze(study: Study, personas: list[dict], answers: list[dict]) -> dict[str
             "valid_answers": len(points),
         }
     if study.ask_timing:
-        months = Counter(
-            a["timing"]["best_month"] for a in answers if a.get("timing") and a["timing"]["best_month"]
-        )
-        total = sum(months.values())
-        result["timing"] = {
-            "months": {m: months.get(m, 0) / total if total else 0 for m in range(1, 13)},
-            "top": [m for m, _ in months.most_common(3)],
-        }
+        result["timing"] = season(study.country, study.shop)  # None outside Turkey
+    if study.ask_ideas:
+        result["ideas"] = rank_ideas(answers, study.ideas)
     if study.ask_concepts:
         keys = [f"C{i + 1}" for i in range(len(study.concepts))]
         concepts = []

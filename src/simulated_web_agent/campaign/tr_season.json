@@ -1,0 +1,167 @@
+{
+ "source": "Eurostat sts_trtu_m (CC BY 4.0)",
+ "measure": "unadjusted sales volume relative to the centred 12-month average, mean over the years",
+ "retrieved": "2026-12-19",
+ "shops": {
+  "G47": {
+   "tr": "Genel perakende",
+   "en": "Retail in general",
+   "from": "2019-01",
+   "to": "2026-10",
+   "index": [
+    0.873,
+    0.864,
+    0.993,
+    0.915,
+    0.94,
+    1.012,
+    1.045,
+    1.042,
+    1.064,
+    1.036,
+    1.034,
+    1.172
+   ]
+  },
+  "G47_FOOD": {
+   "tr": "Gıda ve içecek",
+   "en": "Food and drink",
+   "from": "2019-01",
+   "to": "2026-10",
+   "index": [
+    0.894,
+    0.874,
+    1.012,
+    0.953,
+    0.974,
+    1.01,
+    1.046,
+    1.043,
+    1.037,
+    1.011,
+    0.977,
+    1.159
+   ]
+  },
+  "G47_NF_CLTH": {
+   "tr": "Giyim ve ayakkabı",
+   "en": "Clothing and shoes",
+   "from": "2019-01",
+   "to": "2023-12",
+   "index": [
+    0.892,
+    0.865,
+    0.917,
+    0.81,
+    0.784,
+    1.093,
+    1.15,
+    1.105,
+    1.123,
+    1.109,
+    1.078,
+    1.077
+   ]
+  },
+  "G475": {
+   "tr": "Ev eşyası ve mobilya",
+   "en": "Household goods and furniture",
+   "from": "2019-01",
+   "to": "2026-10",
+   "index": [
+    0.777,
+    0.796,
+    0.961,
+    0.888,
+    0.949,
+    1.051,
+    1.051,
+    1.021,
+    1.057,
+    1.043,
+    1.071,
+    1.322
+   ]
+  },
+  "G474": {
+   "tr": "Bilgisayar ve telefon",
+   "en": "Computers and phones",
+   "from": "2019-01",
+   "to": "2026-10",
+   "index": [
+    0.911,
+    0.911,
+    0.968,
+    0.89,
+    0.893,
+    0.968,
+    0.972,
+    0.99,
+    1.056,
+    1.027,
+    1.129,
+    1.255
+   ]
+  },
+  "G476": {
+   "tr": "Kitap, kırtasiye, spor ve oyuncak",
+   "en": "Books, stationery, sports and toys",
+   "from": "2019-01",
+   "to": "2026-10",
+   "index": [
+    0.866,
+    0.842,
+    0.94,
+    0.842,
+    0.832,
+    0.945,
+    0.962,
+    1.077,
+    1.401,
+    1.102,
+    1.0,
+    1.175
+   ]
+  },
+  "G47_NF_HLTH": {
+   "tr": "Eczane ve kozmetik",
+   "en": "Pharmacy and cosmetics",
+   "from": "2019-01",
+   "to": "2023-12",
+   "index": [
+    0.995,
+    0.939,
+    1.03,
+    0.938,
+    0.914,
+    0.981,
+    0.948,
+    0.965,
+    1.047,
+    1.023,
+    1.042,
+    1.164
+   ]
+  },
+  "G4791": {
+   "tr": "İnternetten satış",
+   "en": "Online shops",
+   "from": "2019-01",
+   "to": "2026-10",
+   "index": [
+    0.87,
+    0.88,
+    1.027,
+    0.991,
+    1.012,
+    0.947,
+    0.912,
+    0.91,
+    1.012,
+    0.956,
+    1.264,
+    1.183
+   ]
+  }
+ }
+}

@@ -6,7 +6,7 @@
 
 AgentMarketing is a free, open-source app that runs on your computer. Describe what you want to launch and who it is for; a panel of AI personas, each with their own age, income, habits and attitude, tells you what they think. You get a report in Turkish or English.
 
-- **Campaign and idea test.** Which price range is acceptable? Which month should you launch? Which slogan or offer works best? Which channels reach your audience? What stops people from buying? Add your own questions too.
+- **Campaign and idea test.** Which of your product ideas would find more buyers? What stops people from buying? Which channels reach your audience? What do people think of your messages? Add your own questions too.
 - **Site and landing page test.** Personas open your page in a real browser and try to complete a task (sign up, buy, find the price). You see who completed it, where they got stuck and what confused them.
 
 > **Read the results as a first screen, not as the truth.** The answers come from AI personas, not real customers. Simulated panels tend to be more positive and less varied than real people. Use AgentMarketing to drop weak ideas early and cheaply and to decide what to test with real customers.
@@ -19,11 +19,9 @@ Describe the product and the audience, choose the questions, and see the estimat
 
 The report opens in your browser (this example is in Turkish; reports can also be in English):
 
-![First part of a sample report in Turkish: purchase interest, price sensitivity chart and purchase intent at three prices](docs/report-tr.png)
+![Part of a sample report in Turkish: four product ideas ranked by purchase likelihood, and how the personas see the price](docs/report-tr.png)
 
-**[Open the full sample report (PDF, Turkish)](docs/sample-report-tr.pdf)**: a made-up coffee subscription, 20 personas, $0.07. (December 2026 run, without the written summary.)
-
-> **Reading the prices in this example:** the panel has only 20 personas. The Van Westendorp optimal price (374 TRY) measures how people perceive prices, not whether they intend to buy. That is why purchase intent can be 0% at 349 TRY. Read the two results together.
+**[Open the full sample report (PDF, Turkish)](docs/sample-report-tr.pdf)**: a made-up coffee subscription, 20 personas, $0.07. (December 2026 run.)
 
 ## How it compares
 
@@ -72,7 +70,7 @@ What our own runs actually cost (Claude Haiku 5.5, plus Sonnet 5.5 for the campa
 
 | Run | Personas | Cost |
 |---|---|---|
-| Campaign test with prices, three messages and one extra question | 20 | $0.07 |
+| Campaign test with four ideas, prices, three messages and one extra question | 20 | $0.07 |
 | Survey benchmark, Turkey, five questions | 500 | $0.25 |
 | Survey benchmark, four countries, five questions | 1,400 | $0.61 |
 
@@ -80,17 +78,17 @@ How cost is kept low:
 
 - Routine work (describing a page, answering a survey) runs on Claude Haiku 5.5 with low thinking effort; only planning and the final summary use Claude Sonnet 5.5.
 - System prompts are cached, so repeated instructions are billed at a fraction of the input price.
-- Campaign tests ask each persona everything in one call, plus a second short call if you enter candidate prices (so those prices do not influence the open price questions).
+- Campaign tests ask each persona everything in one call, plus a short call each for candidate prices and for comparing ideas (so they do not influence the other answers).
 - Site tests reflect once per step instead of continuously, score memories in batches, and can send pages in a compact, lossless format (`observation_format: "compact"` in `conf/base.yaml`, 30–45% fewer page tokens).
 - Embeddings are computed locally, for free.
 
 ## What is in a campaign report
 
 - Purchase interest and a yes / maybe / no split, overall and by adopter segment (innovators to laggards)
-- Van Westendorp price sensitivity: acceptable price range, optimal and indifference points
-- Purchase intent and a revenue index at your candidate prices
-- Best months to launch or run the campaign
-- Concept / message comparison (shown to each persona in random order)
+- Product idea comparison: 2–8 ideas ranked by purchase likelihood
+- How personas see the price (Van Westendorp and your candidate prices); not a price recommendation
+- Busiest sales months by type of shop, from official Eurostat data (Turkey only)
+- Concept / message comparison: the panel's preference, not a predicted winner
 - Channels, reasons not to buy, what would convince people, quotes, answers to your own questions
 - Optional visual test: upload an ad, packaging, logo or poster and see how much it appeals and why
 - A short summary with recommendations, written from the numbers above
@@ -100,7 +98,7 @@ The panel is built with a realistic mix of adopter segments (most people are not
 
 If you sell to businesses, answer "Who are your customers?" with *Businesses* (or *Both*, e.g. a logistics site whose senders are firms and recipients are people; the panel is then split half and half). Business personas are decision-makers in firms: for Turkey, sector and size class are drawn from the number of enterprises (Eurostat business demography, compiled by TÜİK), the province by population share, and the persona's role (owner, purchasing, day-to-day user) by firm size. Name the sector in the audience ("e-ticaret satıcıları, üreticiler") to restrict it. Outside Turkey the model only gets size and role hints.
 
-Templates (new product idea, pricing, campaign timing, name or slogan test) pre-select the right questions. After a run you can chat with any persona to ask follow-up questions.
+Templates (new product idea, idea comparison, price perception, campaign timing, name or slogan test) pre-select the right questions. After a run you can chat with any persona to ask follow-up questions.
 
 ## For developers
 
@@ -132,35 +130,51 @@ uv run pytest
 
 ## How accurate is it?
 
-We asked 1,000 personas for Turkey five questions from the official Eurostat survey on internet use, without showing them any survey figures:
+**It knows Turkey well.** We asked 1,000 personas five questions from the official Eurostat survey, without showing them the figures. Four of the five results came within 5 points of the official ones:
 
-| Share of people who… | Panel | Official |
+| Share of people who… | Panel | Official | Source |
+|---|---|---|---|
+| used generative AI (3 months) | 34.7% | 34.3% | [Eurostat](https://doi.org/10.2908/ISOC_AI_IAIU) |
+| used internet banking (3 months) | 68.0% | 69.2% | [Eurostat](https://doi.org/10.2908/ISOC_CI_AC_I) |
+| bought something online (12 months) | 59.9% | 56.0% | [Eurostat](https://doi.org/10.2908/ISOC_EC_IB20) |
+| sold something online (3 months) | 15.3% | 10.5% | [Eurostat](https://doi.org/10.2908/ISOC_CI_AC_I) |
+| used social networks (3 months) | 72.9% | 82.8% | [Eurostat](https://doi.org/10.2908/ISOC_CI_AC_I) |
+
+**It ranks products well by how many people would buy them.** For 40 grocery products, the panel's order came close to what 2,058 real people in a US study said they would buy (rank correlation 0.74). Source: Twin-2K-500 [data](https://huggingface.co/datasets/LLM-Digital-Twin/Twin-2K-500) and [paper](https://arxiv.org/abs/2505.17479).
+
+### Cheaper and more accurate than Microsoft TinyTroupe
+
+In our survey test, with the same model and the same personas:
+
+| | AgentMarketing | [Microsoft TinyTroupe](https://github.com/microsoft/TinyTroupe) 0.9.0 |
 |---|---|---|
-| bought something online (12 months) | 59.9% | 56.0% |
-| used internet banking (3 months) | 68.0% | 69.2% |
-| used social networks (3 months) | 72.9% | 82.8% |
-| sold something online (3 months) | 15.3% | 10.5% |
-| used generative AI (3 months) | 34.7% | 34.3% |
+| Average error (lower is better) | **8.5 points** | 15.0 points |
+| Cost of 1,000 personas | **about $0.44** | about $4.30 |
 
-Most country totals are close (social networks is 10 points too low); age and gender groups are less reliable. Predicting real sales has not been tested yet. [All results and method](docs/benchmarks.md).
+Our error was lower in all four countries. <sub>Our own test: 244 personas, five questions on internet use. AgentMarketing asked for a likelihood, TinyTroupe yes or no; most of the gap comes from that. TinyTroupe ran through our own adapter, without prompt caching.</sub>
 
-### Compared with TinyTroupe
+[All tests, method and limits](docs/benchmarks.md)
 
-Same 244 personas in four countries, same five questions, same model (Claude Haiku 5.5). Average error in points, lower is better:
+## Sources and papers
 
-| | Turkey | Germany | France | Italy | Mean |
-|---|---|---|---|---|---|
-| AgentMarketing, asked for a likelihood (how the app works) | 8.1 | 8.3 | 9.1 | 8.5 | **8.5** |
-| AgentMarketing, asked yes or no | 8.7 | 15.2 | 14.8 | 16.1 | 13.7 |
-| [TinyTroupe](https://github.com/microsoft/TinyTroupe) 0.9.0, asked yes or no | 10.5 | 18.7 | 18.0 | 12.8 | 15.0 |
+Used in our tests and in the app:
 
-The gain comes mostly from how the question is asked. When both tools ask yes or no, the difference is too small to be sure of. TinyTroupe ran through our own Claude adapter, without prompt caching. This is our own test. [Method, costs and limits](docs/benchmarks.md#compared-with-tinytroupe).
+- [Eurostat](https://ec.europa.eu/eurostat): surveys on internet use and [monthly retail sales](https://doi.org/10.2908/STS_TRTU_M)
+- Toubia et al., 2025, [Twin-2K-500](https://arxiv.org/abs/2505.17479): answers of 2,058 US adults
+- Matias et al., 2021, [The Upworthy Research Archive](https://doi.org/10.1038/s41597-021-00934-7): real headline tests
+- Salem et al., 2025, [TinyTroupe](https://arxiv.org/abs/2507.09788): Microsoft's persona simulation
+- Lu et al., 2025, [UXAgent](https://arxiv.org/abs/2504.09407): the basis of the site-testing engine
+
+Related research:
+
+- Maier et al., 2025, [LLMs Reproduce Human Purchase Intent](https://arxiv.org/abs/2510.08338)
+- Brand, Israeli and Ngwe, 2023, [Using LLMs for Market Research](https://doi.org/10.2139/ssrn.4395751)
 
 ## Roadmap
 
 - [x] Run on a Claude API key alone, with local embeddings
 - [x] Spending limit and cost estimate before each run
-- [x] Campaign and idea testing: price, timing, concepts, channels, custom questions
+- [x] Campaign and idea testing: product ideas, price perception, concepts, channels, custom questions
 - [x] Local web app in Turkish and English
 - [x] Panel demographics from TÜİK data, visual test, persona chat, templates, PDF export
 - [x] Measure accuracy against official survey results (Eurostat, Turkey and three EU countries)

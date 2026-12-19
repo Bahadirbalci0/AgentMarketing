@@ -7,17 +7,20 @@ const I18N = {
     openai_note: " · OpenAI, rutin çağrılarda varsayılan Claude kurulumundan yaklaşık 10 kat pahalıdır.",
     nokey: "Başlamak için seçili sağlayıcının API anahtarını ekle.", nokey_link: "Ayarlar",
     campaign_title: "Kampanya ve fikir testi",
-    campaign_lead: "Ürününü ya da kampanyanı ve hedef kitleni anlat. Yapay zekâ personalarından oluşan bir panel fiyat, zamanlama, mesaj ve kanallar hakkında görüş bildirir; sonunda bir rapor alırsın.",
+    campaign_lead: "Ürününü ya da kampanyanı ve hedef kitleni anlat. Yapay zekâ personalarından oluşan bir panel ilgisini, itirazlarını, mesajlar ve kanallar hakkındaki görüşünü söyler; sonunda bir rapor alırsın.",
     f_product: "Ürün / kampanya adı", ph_product: "Örn. Aylık kahve aboneliği",
     f_category: "Kategori", ph_category: "Örn. yiyecek-içecek",
     f_description: "Ne sunuyorsun?", ph_description: "Ürünü veya kampanyayı birkaç cümleyle anlat: ne, kime, neden farklı.",
     f_audience: "Hedef kitle", ph_audience: "Örn. İstanbul'da yaşayan, 25-40 yaş arası, evden çalışan beyaz yakalılar",
     f_country: "Ülke", f_currency: "Para birimi", f_personas: "Persona sayısı",
     questions: "Neleri soralım?",
-    m_price: "Fiyat", m_price_hint: "kabul edilebilir fiyat aralığı ve aday fiyatlarda satın alma niyeti",
+    m_ideas: "Ürün fikirlerini karşılaştır", m_ideas_hint: "hangisi daha çok alıcı bulur: panel her fikre satın alma olasılığı verir",
+    f_ideas: "Her satıra bir fikir (2-8); varsa fiyatını da yaz", ph_ideas: "Aylık filtre kahve aboneliği, 2 paket, 349 TL\nTek kullanımlık soğuk demleme seti, 10 adet, 199 TL\nHediye kahve kutusu, 3 çeşit, 449 TL",
+    m_price: "Fiyat algısı", m_price_hint: "personalar fiyatı nasıl görüyor; fiyat önerisi değildir",
     f_prices: "Aday fiyatlar (isteğe bağlı, virgülle)", ph_prices: "149, 199, 249",
-    m_timing: "Zamanlama", m_timing_hint: "hangi ay çıkmak veya kampanya yapmak mantıklı",
-    m_concepts: "Mesaj / konsept karşılaştırması", m_concepts_hint: "slogan, teklif veya konseptlerden hangisi daha çekici",
+    m_timing: "Yoğun satış ayları", m_timing_hint: "resmi satış verisinden (yalnızca Türkiye), panelden değil",
+    f_shop: "Ne tür bir mağaza?", shop_all: "Genel perakende", shop_food: "Gıda ve içecek", shop_clothes: "Giyim ve ayakkabı", shop_home: "Ev eşyası ve mobilya", shop_tech: "Bilgisayar ve telefon", shop_books: "Kitap, kırtasiye, spor ve oyuncak", shop_health: "Eczane ve kozmetik", shop_online: "İnternetten satış",
+    m_concepts: "Mesaj / konsept karşılaştırması", m_concepts_hint: "panel hangi slogan, teklif veya konsepti tercih ediyor; gerçek kazananı göstermez",
     f_concepts: "Her satıra bir seçenek (2-5)", ph_concepts: "Her sabah taze kahve\nKahvecide ödediğinin yarısına\nYerel kavurmacıları destekle",
     m_channels: "Kanallar", m_channels_hint: "insanlar bunu nerede görür, nereden alır",
     m_image: "Görsel (isteğe bağlı)", m_image_hint: "reklam, ambalaj, logo, afiş: personalar görsele de puan verir (PNG, JPEG, WebP, GIF; en fazla 5 MB)",
@@ -52,11 +55,13 @@ const I18N = {
     busy: "Şu anda başka bir test çalışıyor.", no_key_err: "Önce Ayarlar'dan API anahtarını ekle.",
     kind_campaign: "kampanya", kind_site: "site",
     tpl: "Şablon", tpl_blank: "Boş",
-    tpl_idea: "Yeni ürün fikri", tpl_idea_d: "İlgi, fiyat, zamanlama ve kanallar; ayrıca bugünkü alternatifler ve denemeye engel olanlar.",
+    tpl_compare: "Ürün fikirlerini karşılaştır", tpl_compare_d: "2-8 fikri satın alma olasılığına göre sıralar. Yukarıya genel olarak ne satmak istediğini, aşağıya fikirlerini yaz.",
+    tpl_compare_q: "Böyle bir ürünü almaktan seni ne alıkoyar?",
+    tpl_idea: "Yeni ürün fikri", tpl_idea_d: "İlgi, fiyat algısı, yoğun satış ayları ve kanallar; ayrıca bugünkü alternatifler ve denemeye engel olanlar.",
     tpl_idea_q: "Bu ihtiyacı bugün nasıl karşılıyorsun?\nBunu denemekten seni ne alıkoyar?",
-    tpl_pricing: "Fiyat belirleme", tpl_pricing_d: "Yalnızca fiyat: kabul edilebilir aralık ve aday fiyatlarda satın alma niyeti. Aday fiyatlarını eklemeyi unutma.",
+    tpl_pricing: "Fiyat algısı", tpl_pricing_d: "Personalar fiyatı nasıl görüyor ve neyle karşılaştırıyor. Fiyat önerisi vermez.",
     tpl_pricing_q: "Bu fiyatı neyle karşılaştırırsın?\nBu fiyata neyin dahil olmasını beklersin?",
-    tpl_timing: "Kampanya zamanlaması", tpl_timing_d: "Hangi ay ve hangi kanallarda çıkmak mantıklı.",
+    tpl_timing: "Kampanya zamanlaması", tpl_timing_d: "Resmi veriye göre satışların yoğun olduğu aylar ve panelin kullandığı kanallar.",
     tpl_timing_q: "Ne tür bir teklif ya da an seni hemen harekete geçirir?",
     tpl_name: "İsim veya slogan testi", tpl_name_d: "2-5 isim veya sloganı karşılaştır; seçeneklerini aşağıya her satıra bir tane yaz.",
     tpl_name_q: "Hangisini bir arkadaşına anlatması en kolay?",
@@ -68,17 +73,20 @@ const I18N = {
     openai_note: " · For routine calls, OpenAI costs about 10x the default Claude setup.",
     nokey: "Add an API key for the selected provider to get started.", nokey_link: "Settings",
     campaign_title: "Campaign and idea test",
-    campaign_lead: "Describe your product or campaign and your audience. A panel of AI personas gives its view on price, timing, messages and channels, and you get a report.",
+    campaign_lead: "Describe your product or campaign and your audience. A panel of AI personas tells you how interested it is, what holds it back, and what it thinks of your messages and channels, and you get a report.",
     f_product: "Product / campaign name", ph_product: "e.g. Monthly coffee subscription",
     f_category: "Category", ph_category: "e.g. food and drink",
     f_description: "What do you offer?", ph_description: "Describe it in a few sentences: what, for whom, why it is different.",
     f_audience: "Target audience", ph_audience: "e.g. Remote office workers aged 25-40 living in London",
     f_country: "Country", f_currency: "Currency", f_personas: "Number of personas",
     questions: "What should we ask?",
-    m_price: "Price", m_price_hint: "acceptable price range and purchase intent at candidate prices",
+    m_ideas: "Compare product ideas", m_ideas_hint: "which one finds more buyers: the panel gives each idea a purchase likelihood",
+    f_ideas: "One idea per line (2-8); add its price if you have one", ph_ideas: "Monthly filter coffee subscription, 2 packs, $15\nCold brew set, 10 single-use bags, $9\nCoffee gift box, 3 kinds, $19",
+    m_price: "Price perception", m_price_hint: "how personas see the price; not a price recommendation",
     f_prices: "Candidate prices (optional, comma separated)", ph_prices: "9, 12, 15",
-    m_timing: "Timing", m_timing_hint: "which month to launch or run the campaign",
-    m_concepts: "Message / concept comparison", m_concepts_hint: "which slogan, offer or concept appeals more",
+    m_timing: "Busiest sales months", m_timing_hint: "from official sales data (Turkey only), not from the panel",
+    f_shop: "What type of shop?", shop_all: "Retail in general", shop_food: "Food and drink", shop_clothes: "Clothing and shoes", shop_home: "Household goods and furniture", shop_tech: "Computers and phones", shop_books: "Books, stationery, sports and toys", shop_health: "Pharmacy and cosmetics", shop_online: "Online shops",
+    m_concepts: "Message / concept comparison", m_concepts_hint: "which slogan, offer or concept the panel prefers; not the real-world winner",
     f_concepts: "One option per line (2-5)", ph_concepts: "Fresh coffee every morning\nHalf what you pay at the café\nSupport local roasters",
     m_channels: "Channels", m_channels_hint: "where people would notice and buy this",
     m_image: "Image (optional)", m_image_hint: "ad, packaging, logo, poster: personas also rate the visual (PNG, JPEG, WebP, GIF; up to 5 MB)",
@@ -113,11 +121,13 @@ const I18N = {
     busy: "Another test is running.", no_key_err: "Add your API key in Settings first.",
     kind_campaign: "campaign", kind_site: "site",
     tpl: "Template", tpl_blank: "Blank",
-    tpl_idea: "New product idea", tpl_idea_d: "Interest, price, timing and channels, plus today's alternatives and what stops people from trying it.",
+    tpl_compare: "Compare product ideas", tpl_compare_d: "Ranks 2-8 ideas by purchase likelihood. Describe what you want to sell in general above, and list your ideas below.",
+    tpl_compare_q: "What would keep you from buying something like this?",
+    tpl_idea: "New product idea", tpl_idea_d: "Interest, price perception, busiest sales months and channels, plus today's alternatives and what stops people from trying it.",
     tpl_idea_q: "How do you handle this need today?\nWhat would stop you from trying this?",
-    tpl_pricing: "Pricing", tpl_pricing_d: "Price only: acceptable range and purchase intent at candidate prices. Remember to add your candidate prices.",
+    tpl_pricing: "Price perception", tpl_pricing_d: "How personas see the price and what they compare it with. It does not recommend a price.",
     tpl_pricing_q: "What would you compare this price with?\nWhat would you expect to be included at this price?",
-    tpl_timing: "Campaign timing", tpl_timing_d: "Which month and which channels to launch in.",
+    tpl_timing: "Campaign timing", tpl_timing_d: "The busiest sales months from official data, and the channels the panel uses.",
     tpl_timing_q: "What kind of offer or moment would make you act right away?",
     tpl_name: "Name or slogan test", tpl_name_d: "Compare 2-5 names or slogans; write your options below, one per line.",
     tpl_name_q: "Which one would be easiest to tell a friend about?",
@@ -173,6 +183,7 @@ function showTab(name) {
 
 // Study templates: modules to ask, plus starter questions (I18N tpl_<id>_q) that only go into an empty field.
 const TEMPLATES = {
+  compare: ["ask_ideas"],
   idea: ["ask_price", "ask_timing", "ask_channels"],
   pricing: ["ask_price"],
   timing: ["ask_timing", "ask_channels"],
@@ -183,7 +194,7 @@ const templateHint = () => { const id = $("#template").value; $("#template-hint"
 function applyTemplate(id) {
   const f = $("#campaign-form");
   const modules = TEMPLATES[id];
-  ["ask_price", "ask_timing", "ask_concepts", "ask_channels"].forEach((n) => {
+  ["ask_ideas", "ask_price", "ask_timing", "ask_concepts", "ask_channels"].forEach((n) => {
     f.elements[n].checked = modules ? modules.includes(n) : f.elements[n].defaultChecked;
   });
   const q = f.elements.custom_questions;
@@ -221,7 +232,8 @@ function campaignParams() {
     personas: Number(v("personas")), language: lang,
     ask_price: c("ask_price"),
     candidate_prices: v("candidate_prices").split(/[,;\s]+/).map(Number).filter((x) => x > 0),
-    ask_timing: c("ask_timing"), ask_concepts: c("ask_concepts"), concepts: lines(v("concepts")),
+    ask_ideas: c("ask_ideas"), ideas: lines(v("ideas")),
+    ask_timing: c("ask_timing"), shop: v("shop"), ask_concepts: c("ask_concepts"), concepts: lines(v("concepts")),
     ask_channels: c("ask_channels"), custom_questions: lines(v("custom_questions")),
     ...panelFilters(f),
   };
@@ -239,7 +251,7 @@ function updateEstimates() {
   estTimer = setTimeout(() => {
     const p = campaignParams();
     const est = (kind, params, el, extra = {}) => api("/api/estimate", { kind, params, ...extra }).then((e) => { el.textContent = t("est")(e) + (e.provider === "openai" ? t("openai_note") : ""); }).catch(() => { el.textContent = ""; });
-    est("campaign", { ...p, product_name: p.product_name || "x", product_description: p.product_description || "x", audience: p.audience || "x", ask_concepts: false }, $("#campaign-estimate"), { has_image: !!imageFile() });
+    est("campaign", { ...p, product_name: p.product_name || "x", product_description: p.product_description || "x", audience: p.audience || "x", ask_concepts: false, ideas: p.ideas.length > 1 ? p.ideas : ["x", "y"] }, $("#campaign-estimate"), { has_image: !!imageFile() });
     const s = siteParams();
     est("site", { ...s, url: s.url || "https://example.com", task: s.task || "x", audience: s.audience || "x" }, $("#site-estimate"));
   }, 300);

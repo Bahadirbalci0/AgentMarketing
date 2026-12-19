@@ -335,6 +335,8 @@ def _chat_prompt(study: dict, persona: dict, answer: dict) -> str:
     extra = {}
     if study.get("concepts"):
         extra["concepts"] = {f"C{i + 1}": c for i, c in enumerate(study["concepts"])}
+    if study.get("ask_ideas"):
+        extra["ideas"] = {f"I{i + 1}": x for i, x in enumerate(study["ideas"])}
     if study.get("custom_questions"):
         extra["custom"] = {f"q{i + 1}": q for i, q in enumerate(study["custom_questions"])}
 

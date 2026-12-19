@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Any, Optional
 
-from . import business, demographics
+from . import business, demographics, season
 from .image import UPLOAD_ID
 
 CHANNELS = [
@@ -46,7 +46,10 @@ class Study:
     # modules
     ask_price: bool = True
     candidate_prices: list[float] = field(default_factory=list)
-    ask_timing: bool = True
+    ask_timing: bool = True  # busiest sales months, from official data (Turkey)
+    shop: str = ""  # type of shop for those months, a key of tr_season.json
+    ask_ideas: bool = False
+    ideas: list[str] = field(default_factory=list)  # products or ideas to rank
     ask_concepts: bool = False
     concepts: list[str] = field(default_factory=list)
     ask_channels: bool = True
@@ -82,6 +85,12 @@ class Study:
         self.concepts = [c.strip() for c in self.concepts if c and c.strip()][:5]
         if self.ask_concepts and len(self.concepts) < 2:
             raise ValueError("concept testing needs at least two concepts")
+        self.ideas = [i.strip() for i in self.ideas if i and i.strip()][:8]
+        if self.ask_ideas and len(self.ideas) < 2:
+            raise ValueError("comparing ideas needs at least two ideas")
+        self.shop = self.shop or ""
+        if self.shop and self.shop not in season.load()["shops"]:
+            raise ValueError("unknown type of shop")
         self.custom_questions = [
             q.strip() for q in self.custom_questions if q and q.strip()
         ][:5]
