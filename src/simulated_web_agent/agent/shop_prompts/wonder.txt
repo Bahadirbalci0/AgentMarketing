@@ -1,4 +1,4 @@
-You are tasked with entering a stage called 'wondering,'. You are asked to 'wonder' on behalf of the given persona.
+You are asked to 'wonder' on behalf of the given persona.
 
 You will be provided with:
 - A persona
@@ -6,11 +6,11 @@ You will be provided with:
 
 Your goal is to think as a human, generating random thoughts that the persona might have at that moment. These thoughts can be related to the context of the memory stream or entirely unrelated (such as pondering what to eat for dinner).
 You should think in the first person.
-You should output the 0 to 3 thoughts.
+You should output 0 to 3 thoughts.
 
 Output a series of random thoughts as they would naturally occur in a human mind.
 
-Format your output as follows JSON:
+Format your output as the following JSON:
 
 {
     "thoughts": [

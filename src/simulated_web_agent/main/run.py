@@ -1,7 +1,6 @@
 import asyncio
 import json
 import logging
-import os
 from pathlib import Path
 from typing import Any, Callable, Optional
 
@@ -17,7 +16,7 @@ logging.basicConfig(level=logging.INFO)
 
 
 def load_config(config_file: str) -> dict[str, Any]:
-    with open(config_file, "r") as f:
+    with open(config_file, "r", encoding="utf-8") as f:
         return yaml.safe_load(f)
 
 
@@ -28,7 +27,7 @@ def _safe_ping(cb: Optional[Callable[[dict], None]], evt: dict):
         cb(evt)
     except Exception:
         # never let UI progress kill the job
-        pass
+        log.warning("progress callback failed", exc_info=True)
 
 
 async def run_async(
@@ -46,7 +45,6 @@ async def run_async(
 ):
     ping = lambda e: _safe_ping(on_progress, e)
     # ---------------- 1) Personas ----------------
-    # starts generation
     ping({"phase": "personas", "status": "start", "total": total_personas})
     all_personas_intents = await generate_personas(
         demographics=demographics,
@@ -57,7 +55,6 @@ async def run_async(
         ),
         example_text=example_persona,
     )
-    # generation ends here
     ping(
         {
             "phase": "personas",
@@ -79,8 +76,7 @@ async def run_async(
         start_url=start_url,
         max_steps=max_steps,
         config_name="base",
-        config_path=".",
-        concurrency=concurrency,  # add more if safe. so far 4 works. can't garentee this wont explode your pc if = 1000
+        concurrency=concurrency,  # 4 works; higher values are untested
         headless=headless,
         on_progress=lambda k, n: ping(
             {"phase": "agents", "status": "progress", "current": k, "total": n}

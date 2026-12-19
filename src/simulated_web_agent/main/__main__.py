@@ -3,14 +3,10 @@ import logging
 from pathlib import Path
 
 import click
-from dotenv import load_dotenv
-from hydra import compose, initialize, initialize_config_dir
-from omegaconf import DictConfig
+from hydra import compose, initialize_config_dir
 
 from ..agent import gpt
-from ..executor.env import WebAgentEnv  # Playwright env
 from .experiment import _run_for_persona_and_intent
-from .model import AgentPolicy  # noqa
 
 
 def _load_cfg():
@@ -82,7 +78,7 @@ def main(
     use_user_data_dir: bool,
 ) -> None:
     """
-    Run the simulated web agent using Click-based CLI options.
+    Run one persona on one website.
     """
     logging.basicConfig(level=logging.INFO)
     logging.getLogger("LiteLLM").setLevel(logging.WARNING)
@@ -91,7 +87,6 @@ def main(
     cfg.environment.recording.enabled = record
     cfg.environment.browser.launch_options.headless = headless
     gpt.apply_config(cfg)
-    # config.browser.user_data_dir
     if not use_user_data_dir:
         cfg.environment.browser.user_data_dir = None
 

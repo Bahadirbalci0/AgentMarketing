@@ -1,7 +1,6 @@
 import asyncio
 import json
 import logging
-import time
 from pathlib import Path
 from typing import Any, Callable, Optional
 
@@ -18,22 +17,11 @@ async def run_survey(
     *,
     concurrency: int = 4,
     on_progress: Optional[Callable[[int, int], None]] = None,
-) -> None:
+) -> list[dict[str, Any]]:
     """
-    Run the survey for all memory traces found under:
-      <location of this script>/surveys/memory_trace/*.txt
-
-    Outputs JSON results to:
-      <location of this script>/surveys/out/<memory_name>.json
-
-    Args:
-        questionnaire: The questionnaire dict to pass to the model.
-        concurrency: Max concurrent model calls.
-
-    Returns:
-        A list of per-memory answer dictionaries.
+    Answer the questionnaire from each session's memory_trace.json. Writes
+    survey_result.json into each trace folder and returns the answers.
     """
-    # ---------- Small helpers (scoped to this function) ----------
     SURVEY_PROMPT = load_prompt("survey")
 
     def _safe_json_loads(text: str) -> Any:
@@ -45,7 +33,6 @@ async def run_survey(
 
     async def _generate_response_dict(trace_dir: Path) -> dict[str, Any]:
         # System prompt from your prompt loader; user content is questionnaire + memory
-        # with LogApiCall():
         memory_str = (trace_dir / "memory_trace.json").read_text(encoding="utf-8")
         request = [
             {"role": "system", "content": SURVEY_PROMPT},
@@ -65,17 +52,15 @@ async def run_survey(
     if on_progress:
         try:
             on_progress(done, total)
-        except Exception:
-            pass
+        except Exception:  # progress should never crash the job
+            logger.warning("progress callback failed", exc_info=True)
 
-    # ---------- Answer concurrently with a semaphore ----------
     sem = asyncio.Semaphore(concurrency)
 
     async def _one(trace_dir: Path):
         nonlocal done
         async with sem:
             res = await _generate_response_dict(trace_dir)
-            # Write per-file output
             (trace_dir / "survey_result.json").write_text(
                 json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8"
             )
@@ -86,7 +71,7 @@ async def run_survey(
                 try:
                     on_progress(done, total)
                 except Exception:
-                    pass
+                    logger.warning("progress callback failed", exc_info=True)
 
         return res
 

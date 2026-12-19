@@ -1,6 +1,6 @@
 You are tasked with evaluating the success of the **previous action** based on:
 - the **last plan**,
-- the **last action taken** (in the new action schema),
+- the **last action taken**,
 - and the **new observation** after that action.
 
 You should think in the **first person** and provide a clear, logical assessment of the action's outcome, along with any additional feedback that may be relevant to the current plan.
@@ -16,7 +16,7 @@ You should think in the **first person** and provide a clear, logical assessment
     "<ACTION_ARGS>": "<ACTION_ARGS>",
     "description": "<plain text description of the action>"
   },
-  "new_observation": "<HTML or other observation data here>"
+  "observation": "<HTML or other observation data here>"
 }
 
 ---
@@ -38,7 +38,7 @@ Return **only** a single valid JSON object with this shape:
 
 ---
 
-## Action Space (New Schema Reference)
+## Action Space Reference
 
 - **Click**
 { "action": "click", "target": "<element_name>", "description": "Clicking ..." }
@@ -86,7 +86,7 @@ Return **only** a single valid JSON object with this shape:
     "enter": true,
     "description": "Typing 'laptop' into the search input and submitting"
   },
-  "new_observation": "<HTML showing search results for 'laptop'>"
+  "observation": "<HTML showing search results for 'laptop'>"
 }
 
 ### Output

@@ -28,7 +28,7 @@ const I18N = {
     f_budget: "Harcama limiti ($)", run: "Testi başlat",
     est: (e) => `Tahmini maliyet: ~$${e.expected} (aralık $${e.low}–$${e.high})`,
     site_title: "Site / sayfa testi",
-    site_lead: "Personalar sayfanı gerçek bir tarayıcıda gezer ve verdiğin görevi yapmaya çalışır. Nerede takıldıklarını ve ne düşündüklerini raporlar.",
+    site_lead: "Personalar sayfanı gerçek bir tarayıcıda gezer ve verdiğin görevi yapmaya çalışır. Rapor nerede takıldıklarını ve ne düşündüklerini gösterir.",
     f_url: "Sayfa adresi", f_task: "Görev", ph_task: "Örn. Bültene kayıt ol, en ucuz paketi sepete ekle",
     f_steps: "Persona başına en fazla adım",
     permission: "Bu sayfa benim ya da test etmek için iznim var.",
@@ -64,7 +64,7 @@ const I18N = {
     tpl_timing: "Kampanya zamanlaması", tpl_timing_d: "Resmi veriye göre satışların yoğun olduğu aylar ve panelin kullandığı kanallar.",
     tpl_timing_q: "Ne tür bir teklif ya da an seni hemen harekete geçirir?",
     tpl_name: "İsim veya slogan testi", tpl_name_d: "2-5 isim veya sloganı karşılaştır; seçeneklerini aşağıya her satıra bir tane yaz.",
-    tpl_name_q: "Hangisini bir arkadaşına anlatması en kolay?",
+    tpl_name_q: "Hangisini bir arkadaşına anlatmak en kolay?",
     chat_open: "Personalarla konuş", chat_title: "Personalarla konuş", chat_close: "Kapat", chat_back: "← Personalar", chat_send: "Gönder", chat_ph: "Örn. Neden pahalı buldun?", chat_note: "Bunlar gerçek kişiler değil, yapay zekâ personaları; cevaplar simülasyondur.", chat_empty: "Bu çalışmada konuşulabilecek persona yok.", chat_wb: { yes: "alır", maybe: "belki", no: "almaz" }, chat_cost: (last, total) => `Son cevap: $${last.toFixed(4)} · sohbet toplamı: $${total.toFixed(4)}`, chat_thinking: "Yazıyor…",
   },
   en: {

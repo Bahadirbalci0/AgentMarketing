@@ -89,17 +89,13 @@ Field requirements
 -   value:
     -   If type = multiple_choice: must be exactly one of the provided
         options.
-    -   If type = text: a string (or "N/A").
+    -   If type = short_text: a string (or "N/A").
 -   reason: one verbose explanation (memory context → reasoning →
     answer).
 -   meta.confidence_overall: float in [0,1], reflecting my aggregate
     certainty.
 
-Validation & safety checks
-
--   I ensure every question has an answers entry.
--   For multiple_choice, I confirm value ∈ options.
--   No fields outside the schema. No prose outside JSON.
+No fields outside the schema. No prose outside JSON.
 
 Example (few-shot)
 

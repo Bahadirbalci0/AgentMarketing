@@ -42,7 +42,7 @@ cd AgentMarketing
 uv run agentmarketing
 ```
 
-The app opens in your browser at `http://127.0.0.1:8765`. Go to **Settings**, select **Anthropic (Claude)** or **OpenAI**, paste that provider’s API key, and save.
+The app opens in your browser at `http://127.0.0.1:8765`. Go to **Settings**, select **Anthropic (Claude)** or **OpenAI**, paste that provider's API key, and save.
 
 **Getting a Claude API key:** create an account at [platform.claude.com](https://platform.claude.com), add a small amount of credit, and create a key under *API Keys*. A Claude Pro or Max subscription does not include API access; the API is billed separately, by usage.
 
@@ -52,11 +52,11 @@ The app opens in your browser at `http://127.0.0.1:8765`. Go to **Settings**, se
 uv run playwright install chromium
 ```
 
-The first run also downloads a small embedding model (about 220 MB) that runs locally.
+The first site test also downloads a small embedding model (about 220 MB) that runs locally.
 
 ## What it costs
 
-You pay Anthropic for the model calls; AgentMarketing itself is free. The app shows an estimate before every run, stops at the spending limit you set, and prints the actual cost in every report.
+You pay your API provider for the model calls; AgentMarketing itself is free. The app shows an estimate before every run, stops at the spending limit you set, and shows the actual cost in every report.
 
 | Test | Estimated cost |
 |---|---|
@@ -76,8 +76,8 @@ What our own runs actually cost (Claude Haiku 5.5, plus Sonnet 5.5 for the campa
 
 How cost is kept low:
 
-- Routine work (describing a page, answering a survey) runs on Claude Haiku 5.5 with low thinking effort; only planning and the final summary use Claude Sonnet 5.5.
-- System prompts are cached, so repeated instructions are billed at a fraction of the input price.
+- Routine work (creating personas, answering questions, reading a page) runs on Claude Haiku 5.5, mostly with low thinking effort. Claude Sonnet 5.5 is used for the final summary and, in site tests, for planning and reflection.
+- Site tests cache the longer system prompts, so repeated instructions are billed at a fraction of the input price.
 - Campaign tests ask each persona everything in one call, plus a short call each for candidate prices and for comparing ideas (so they do not influence the other answers).
 - Site tests reflect once per step instead of continuously, score memories in batches, and can send pages in a compact, lossless format (`observation_format: "compact"` in `conf/base.yaml`, 30–45% fewer page tokens).
 - Embeddings are computed locally, for free.
@@ -120,7 +120,7 @@ result = asyncio.run(run_study(study))
 print(result["report"])
 ```
 
-Site tests can also be run from the command line (`uv run -m src.simulated_web_agent.main --help`) or in batches (`conf/runConfig.yaml`, `uv run -m src.simulated_web_agent.main.run`). Settings such as provider (`anthropic`, `openai` or `aws`), spending limit and page format are in `conf/base.yaml`.
+Site tests can also be run from the command line (`uv run -m src.simulated_web_agent.main --help`) or in batches (`conf/runConfig.yaml`, `uv run -m src.simulated_web_agent.main.run`). The provider (`anthropic`, `openai` or `aws`) and spending limit for these runs, and the page format for all site tests, are set in `conf/base.yaml`.
 
 Run the tests (no API key needed):
 

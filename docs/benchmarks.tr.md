@@ -2,7 +2,7 @@
 
 ## Ne kadar doğru?
 
-Paneli, personaların hiç görmediği resmi anket sonuçlarıyla karşılaştırıyoruz. `benchmarks/eurostat.py` paneli bir testteki gibi kurar ve her personaya Eurostat hanehalkı bilişim anketinden beş soru sorar (16–74 yaş, 2026). Personalara hiçbir anket rakamı verilmez, sadece kim oldukları anlatılır. Aşağıdaki sonuçlar olasılıkla cevap (persona bir ihtimal söyler, kod evet/hayır çeker), Claude Haiku 5.5, iki ölçüm (seed 7 ve 11), Türkiye için 200, diğer ülkeler için 100'er personayla alındı; bir ölçüm yaklaşık $0.23 tutar.
+Paneli, personaların hiç görmediği resmi anket sonuçlarıyla karşılaştırıyoruz. `benchmarks/eurostat.py` paneli bir testteki gibi kurar ve her personaya Eurostat hanehalkı bilişim anketinden beş soru sorar (16–74 yaş, 2026). Personalara hiçbir anket rakamı verilmez, sadece kim oldukları anlatılır. Aşağıdaki sonuçlar olasılıkla cevap (persona bir ihtimal söyler, kod evet/hayır çeker), Claude Haiku 5.5, iki ölçüm (seed 7 ve 11), Türkiye için 200, diğer ülkeler için 100'er personayla alındı; bir ölçüm yaklaşık 0,23 $ tutar.
 
 | Şunu yapanların oranı | Türkiye panel | Türkiye resmi | Almanya panel | Almanya resmi |
 |---|---|---|---|---|
@@ -30,10 +30,10 @@ Küçük ölçümlerden öğrendiklerimiz:
 
 - Tüm gruplarda (cinsiyet, yaş) ve dört ülkede (Türkiye, Almanya, Fransa, İtalya) ortalama mutlak hata yaklaşık 9–11 puan; buna hiç ayar yapmadığımız dört soru da dahil.
 - Ülke genelinde Türkiye ve İtalya yakın; Almanya ve Fransa birkaç soruda düşük çıkıyor.
-- Zayıf nokta yaş grupları: panel 65–74 yaş Türklerin internet kullanımını abartıyor (%9,6'ya karşı %22–28), yaşlı Alman ve Fransızlarınkini ise düşük gösteriyor. Alt grup rakamlarını kesin değer olarak değil, yön olarak okuyun.
+- Zayıf nokta yaş grupları: panel 65–74 yaş Türklerin internet kullanımını abartıyor (%9,6'ya karşı %22–28), yaşlı Alman ve Fransızlarınkini ise düşük gösteriyor. Alt grup rakamlarını kesin değer olarak değil, yön olarak oku.
 - Doğrudan evet/hayır yerine ihtimal sormak, ayar yapılmayan sorulardaki hatayı 13,5'ten 9,5 puana indirdi ve cinsiyet farkının yönünü düzeltti. Personalara kodla eğitim, yerleşim ve çalışma durumu eklemek sonuçları kötüleştirdi (her ülke daha düşük çıktı), bu yüzden kullanılmıyor.
 
-Kendin çalıştır: `python -m benchmarks.eurostat --mode probability --n-tr 200 --n 100` (API anahtarını kullanır).
+Kendin çalıştır: `uv run python -m benchmarks.eurostat --mode probability --n-tr 200 --n 100` (API anahtarını kullanır).
 
 ### TinyTroupe ile karşılaştırma
 
@@ -69,7 +69,7 @@ Aralık 2026, Claude Haiku 5.5 personaları. Geçme sınırlarını gerçek ceva
 | Kaç kişi alır? | aynı | %43'e karşı %38; ürün başına ortalama 9 puan hata. Her ürüne aynı ortalamayı söylemek 10,8 veriyor |
 | Hangi fiyat? | aynı | Başarısız, aşağıda |
 | İnsanlar neden internetten almaz? | [Eurostat 2021](https://doi.org/10.2908/ISOC_EC_INB21), Türkiye, 8 neden | Sıra korelasyonu 0,64, tam geçme sınırında; ortalama 11 puan hata. Fransa 0,67, Almanya 0,36 |
-| En çok hangi ay satılır? | [Eurostat aylık satışları](https://doi.org/10.2908/STS_TRTU_M), Türkiye, 8 mağaza türü | 8 türün 5'inde resmi ilk üçe girdi. Hep eylül demek 6 veriyor |
+| En çok hangi ay satılır? | [Eurostat aylık satışları](https://doi.org/10.2908/STS_TRTU_M), Türkiye, 8 mağaza türü | 8 türün 5'inde panelin ilk sıradaki ayı resmi ilk üçe girdi. Hep eylül demek 6 veriyor |
 | Hangi başlık daha çok tıklanır? | 100 [Upworthy](https://upworthy.natematias.com/) A/B testi | 100'de 51, şans düzeyi. Personasız, doğrudan Claude Sonnet 5.5'e sorunca 70 |
 | Hangi başlık daha çok oy alır? | Aynı görselli 150 Reddit paylaşım çifti | 150'de 73, şans düzeyi. Doğrudan Claude Sonnet %57; %59'luk geçme sınırının altında |
 

@@ -2,21 +2,19 @@ import asyncio
 import json
 import logging
 import pathlib
-import shutil
 import traceback
 import uuid
 from datetime import datetime
 from typing import Callable, Dict, List, Optional
 
-from dotenv import load_dotenv
-from hydra import compose, initialize, initialize_config_dir
+from hydra import compose, initialize_config_dir
 from omegaconf import DictConfig
 
 from ..agent import agent as agent_module
 from ..agent import context, gpt
 from ..agent.usage import ledger
-from ..executor.env import WebAgentEnv  # Playwright env
-from .model import AgentPolicy  # noqa
+from ..executor.env import WebAgentEnv
+from .model import AgentPolicy
 
 log = logging.getLogger("simulated_web_agent.main.experiment")
 logging.basicConfig(level=logging.INFO)
@@ -49,7 +47,6 @@ async def _run_for_persona_and_intent(
     run_name = f"{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}_{uuid.uuid4().hex[:4]}"
     base_dir = pathlib.Path().resolve()
     trace_dir = base_dir / "runs" / run_name
-    # trace_dir.mkdir(parents=True, exist_ok=True)
     (base_dir / "runs" / run_name / "simp_html").mkdir(parents=True, exist_ok=True)
     (base_dir / "runs" / run_name / "raw_html").mkdir(parents=True, exist_ok=True)
     (base_dir / "runs" / run_name / "api_trace").mkdir(parents=True, exist_ok=True)
@@ -57,7 +54,6 @@ async def _run_for_persona_and_intent(
     (base_dir / "runs" / run_name / "observation_trace").mkdir(
         parents=True, exist_ok=True
     )
-    # save persona and intent
     (base_dir / "runs" / run_name / "basic_info.json").write_text(
         json.dumps(persona_info)
     )
@@ -70,8 +66,6 @@ async def _run_for_persona_and_intent(
     async def before_action_hook():
         if cfg.environment.recording.enabled:
             return
-        # input()
-        # save screenshot
         await env.page.screenshot(
             path=trace_dir / "screenshot" / f"screenshot_{steps_taken}_full_page.png",
             full_page=True,
@@ -79,7 +73,6 @@ async def _run_for_persona_and_intent(
         await env.page.screenshot(
             path=trace_dir / "screenshot" / f"screenshot_{steps_taken}.png",
         )
-        # get scroll top position
         scroll_top = await env.page.evaluate("window.scrollY")
         with open(trace_dir / "screenshot" / f"scroll_top_{steps_taken}.txt", "w") as f:
             f.write(
@@ -93,32 +86,6 @@ async def _run_for_persona_and_intent(
         cfg.environment, before_action_hook=before_action_hook, wait_hook=env_wait_hook
     )
 
-    async def clear_cart(env):
-        page = await env.context.new_page()
-
-        # Initial navigation
-        await page.goto(
-            "https://www.amazon.com/fmc/ssd-storefront?ref_=nav_cs_SSD_nav_storefront",
-            wait_until="networkidle",
-        )
-
-        while True:
-            # Find all delete buttons currently visible
-            delete_buttons = page.locator('button[data-action="a-stepper-decrement"]')
-            count = await delete_buttons.count()
-
-            print(f"Found {count} delete buttons")
-
-            if count == 0:
-                print("No more items to delete.")
-                break
-
-            # Always click the FIRST button, then reload the page
-            btn = delete_buttons.nth(0)
-            await btn.click()
-            await env.observation()
-        await page.close()
-
     log.info(f"[{run_uid}] env created")
     try:
         policy = AgentPolicy(persona, intent)
@@ -128,9 +95,6 @@ async def _run_for_persona_and_intent(
         if wait_for_login:
             env.debug_pause()
 
-        # await clear_cart(env)
-
-        # Execute any custom setup actions if specified
         if env_setup_hook:
             await env_setup_hook(env)
         obs = await env.observation()
@@ -145,15 +109,14 @@ async def _run_for_persona_and_intent(
                 current_url = obs["tabs"][0].get("url")
                 print("Current url:", current_url)
             with open(
-                trace_dir / "simp_html" / f"simp_html_{steps_taken}.html", "w"
+                trace_dir / "simp_html" / f"simp_html_{steps_taken}.html", "w", encoding="utf-8"
             ) as f:
                 f.write(obs["html"])
             with open(
-                trace_dir / "raw_html" / f"raw_html_{steps_taken}.html", "w"
+                trace_dir / "raw_html" / f"raw_html_{steps_taken}.html", "w", encoding="utf-8"
             ) as f:
                 f.write(await env.page.content())
 
-            # Use our policy to determine the action for this step from the environment
             action = await policy.forward(env)
             action_trace.append(action)
             with open(trace_dir / "action_trace.json", "w") as f:
@@ -163,9 +126,9 @@ async def _run_for_persona_and_intent(
                 / "observation_trace"
                 / f"observation_trace_{steps_taken}.txt",
                 "w",
+                encoding="utf-8",
             ) as f:
                 f.write(policy.agent.observation)
-            # save memory trace
             with open(trace_dir / "memory_trace.json", "w") as f:
                 json.dump(policy.agent.memory.memories, f)
             print(f"Taking action {action}")
@@ -181,7 +144,6 @@ async def _run_for_persona_and_intent(
             f"score={obs.get('score')}, steps={steps_taken}"
         )
 
-        # ---- save final memory trace ----
         final_memories_str = policy.get_formatted_memories()
 
         trace_file = trace_dir / f"{run_name}.txt"
@@ -194,8 +156,8 @@ async def _run_for_persona_and_intent(
         print(err)
         try:
             (trace_dir / "error.txt").write_text(err, encoding="utf-8")
-        except Exception:
-            pass
+        except OSError as e:
+            log.warning(f"[{run_uid}] could not write error.txt: {e!r}")
     finally:
         if policy is not None:
             # stop the background reflection loop; it used to outlive the session
@@ -226,7 +188,6 @@ async def experiment_async(
     *,
     headless=False,
     config_name: str = "base",
-    config_path: str = ".",
     concurrency: int = 4,
     on_progress: Optional[Callable[[int, int], None]] = None,
     apply_llm_config: bool = True,
@@ -246,11 +207,6 @@ async def experiment_async(
 
     async def run_one(entry: Dict[str, str]):
         nonlocal done
-        # persona = (entry.get("persona") or "").strip()
-        # intent = (entry.get("intent") or "").strip()
-        # if not persona or not intent:
-        #     log.warning("Skipping agent: missing persona or intent")
-        #     return
         async with sem:
             trace_dir = await _run_for_persona_and_intent(
                 cfg=cfg,
@@ -259,14 +215,13 @@ async def experiment_async(
                 max_steps=max_steps,
             )
 
-        # --- progress tick ---
         async with lock:
             done += 1
             if on_progress:
                 try:
                     on_progress(done, total)
-                except Exception:
-                    pass
+                except Exception:  # progress should never crash the job
+                    log.warning("progress callback failed", exc_info=True)
         return trace_dir
 
     tasks = [asyncio.create_task(run_one(e)) for e in agents]

@@ -12,7 +12,7 @@ from simulated_web_agent.agent import context, gpt
 from simulated_web_agent.agent import memory as memory_mod
 from simulated_web_agent.agent.agent import Agent
 from simulated_web_agent.agent.memory import Plan, Thought, _parse_scores
-from simulated_web_agent.agent.usage import UsageLedger, ledger, usage_from_response
+from simulated_web_agent.agent.usage import ledger, usage_from_response
 from simulated_web_agent.main.model import AgentPolicy
 
 
@@ -201,6 +201,30 @@ def test_reflect_skips_model_call_when_nothing_is_new(monkeypatch):
 
     asyncio.run(main())
     assert calls == ["reflect", "reflect"]
+
+
+# ---------------------------------------------------------------- perceive
+
+
+def test_perceive_falls_back_only_when_the_observation_list_is_empty(
+    monkeypatch, tmp_path
+):
+    (tmp_path / "api_trace").mkdir()
+    context.run_path.set(tmp_path)
+    reply = {"observations": []}
+
+    async def fake_chat(messages, **kwargs):
+        return json.dumps(reply)
+
+    monkeypatch.setattr(agent_mod, "async_chat", fake_chat)
+    a = Agent("persona", "intent")
+    asyncio.run(a.perceive("<body/>"))
+    assert a.observation == "The page is empty."
+    assert [m.content for m in a.memory.memories] == ["The page is empty."]
+
+    del reply["observations"]
+    with pytest.raises(KeyError):
+        asyncio.run(a.perceive("<body/>"))
 
 
 # ---------------------------------------------------------------- act targets

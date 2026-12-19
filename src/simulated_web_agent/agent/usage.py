@@ -1,6 +1,6 @@
 """Token and cost accounting for every LLM call.
 
-Every chat and embedding call goes through ``gpt.async_chat`` / ``gpt.chat`` /
+Every chat and embedding call goes through ``gpt.async_chat`` or
 ``gpt.embed_text``, which record the provider's reported usage here. The
 ledger answers "where did the tokens go?" per purpose (perceive, plan,
 memory_importance, ...), which is what any cost optimisation has to be

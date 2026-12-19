@@ -24,8 +24,11 @@ information instead of summarising what does.
 
 from __future__ import annotations
 
+import logging
 import re
 from html.parser import HTMLParser
+
+logger = logging.getLogger(__name__)
 
 VOID_TAGS = {"input", "img", "br", "hr", "meta", "link", "area", "source", "wbr"}
 
@@ -126,6 +129,7 @@ def compact_html(html: str) -> str:
         c.close()
         text = "".join(c.out)
     except Exception:
+        logger.warning("compact format failed, sending the full HTML", exc_info=True)
         return html
     lines = [line.rstrip() for line in text.split("\n")]
     return "\n".join(line for line in lines if line.strip()).strip()

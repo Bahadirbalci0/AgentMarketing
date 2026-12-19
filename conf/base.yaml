@@ -1,18 +1,16 @@
-# Configuration for UXAgent.
-# Override any setting from the command line:
-#   python -m src.simulated_web_agent.main environment.browser.headless=true environment.proxy.enabled=false
+# Settings for site tests. The app's provider and spending limit win over this file.
+# Command-line options: uv run -m src.simulated_web_agent.main --help
 
 # ============================================================================
 # ENVIRONMENT CONFIGURATION
 # ============================================================================
-# Web environment including browser, proxy, and script paths
+# Browser and script paths
 environment:
   # Recording configuration
   recording:
-    enabled: false                     # Enable screen recording using QuickRecorder
+    enabled: false                     # Record the screen with QuickRecorder (macOS)
 
-  # Site configurations - mapping of site names to their hostnames
-  # These hostnames will be rewritten to actual IP addresses by the proxy
+  # Site names and their addresses
   sites:
     shopping: "https://www.amazon.com/"
 
@@ -53,7 +51,7 @@ environment:
         height: 768                   # Browser viewport height in pixels
       device_scale_factor: 1
       user_agent: null                 # User agent string to use
-      extra_http_headers: null         # Will be set for host rewrites if needed
+      extra_http_headers: null         # Extra HTTP headers to send
       bypass_csp: true
 
     # Browser cache and data directories
@@ -91,7 +89,6 @@ survey:
 # ============================================================================
 # LLM CONFIGURATION
 # ============================================================================
-# Large Language Model provider settings
 # Provider: "anthropic" (default, only ANTHROPIC_API_KEY needed),
 # "openai" (OPENAI_API_KEY) or "aws" (Bedrock credentials).
 llm_provider: "anthropic"

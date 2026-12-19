@@ -33,7 +33,7 @@ What we learned from the smaller runs:
 - Age groups are the weak spot: the panel overstates online activity of Turkish 65–74 year olds (22–28% against 9.6%) and understates it for older Germans and French people. Read subgroup numbers as direction, not as exact figures.
 - Asking for a likelihood instead of a direct yes/no cut the error on held-out questions from 13.5 to 9.5 points and fixed the sign of the gender gap. Adding code-drawn education, settlement type and employment to personas made results worse (every country came out lower), so it is not used.
 
-Run it yourself: `python -m benchmarks.eurostat --mode probability --n-tr 200 --n 100` (uses your API key).
+Run it yourself: `uv run python -m benchmarks.eurostat --mode probability --n-tr 200 --n 100` (uses your API key).
 
 ### Compared with TinyTroupe
 
