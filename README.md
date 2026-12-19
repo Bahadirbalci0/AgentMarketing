@@ -23,11 +23,13 @@ The report opens in your browser (this example is in Turkish; reports can also b
 
 **[Open the full sample report (PDF, Turkish)](docs/sample-report-tr.pdf)**: a made-up coffee subscription, 20 personas, $0.07. (December 2026 run, without the written summary.)
 
+> **Reading the prices in this example:** the panel has only 20 personas. The Van Westendorp optimal price (374 TRY) measures how people perceive prices, not whether they intend to buy. That is why purchase intent can be 0% at 349 TRY. Read the two results together.
+
 ## How it compares
 
 | | Hosted synthetic research tools | AgentMarketing |
 |---|---|---|
-| Price | Monthly or yearly plans, from about $10/month up to $12,500/year | Free; you pay for API usage |
+| Price | Paid plans, for example [PersonaHive Starter](https://personahive.ai/pricing) at $79/month or [Synthetic Users](https://www.syntheticusers.com/pricing) from $12,500/year (checked 19 December 2026) | Free; you pay for API usage |
 | Where data goes | The vendor's servers | Stays on your computer; prompts go to the selected API provider |
 | Language | Mostly English | Turkish and English |
 | Source | Closed | Open (MIT) |
@@ -140,18 +142,19 @@ We asked 1,000 personas for Turkey five questions from the official Eurostat sur
 | sold something online (3 months) | 15.3% | 10.5% |
 | used generative AI (3 months) | 34.7% | 34.3% |
 
-Country totals are close; age and gender groups are less reliable.
+Most country totals are close (social networks is 10 points too low); age and gender groups are less reliable. Predicting real sales has not been tested yet. [All results and method](docs/benchmarks.md).
 
-### Ahead of Microsoft's TinyTroupe in most of our tests
+### Compared with TinyTroupe
 
-Same personas, same questions, same model. Average error in points, lower is better:
+Same 244 personas in four countries, same five questions, same model (Claude Haiku 5.5). Average error in points, lower is better:
 
-| | Turkey | Germany | France | Italy |
-|---|---|---|---|---|
-| **AgentMarketing** | **8.1** | **8.3** | **9.1** | **8.5** |
-| [TinyTroupe](https://github.com/microsoft/TinyTroupe) | 10.5 | 18.7 | 18.0 | 12.8 |
+| | Turkey | Germany | France | Italy | Mean |
+|---|---|---|---|---|---|
+| AgentMarketing, asked for a likelihood (how the app works) | 8.1 | 8.3 | 9.1 | 8.5 | **8.5** |
+| AgentMarketing, asked yes or no | 8.7 | 15.2 | 14.8 | 16.1 | 13.7 |
+| [TinyTroupe](https://github.com/microsoft/TinyTroupe) 0.9.0, asked yes or no | 10.5 | 18.7 | 18.0 | 12.8 | 15.0 |
 
-The difference: AgentMarketing asks personas how likely they are to do something, not just yes or no. It also cost much less: about $0.0004 per persona.
+The gain comes mostly from how the question is asked. When both tools ask yes or no, the difference is too small to be sure of. TinyTroupe ran through our own Claude adapter, without prompt caching. This is our own test. [Method, costs and limits](docs/benchmarks.md#compared-with-tinytroupe).
 
 ## Roadmap
 
