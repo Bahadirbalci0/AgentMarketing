@@ -142,6 +142,8 @@ uv run pytest
 
 **It ranks products well by how many people would buy them.** For 40 grocery products, the panel's order came close to what 2,058 real people in a US study said they would buy (rank correlation 0.74). Source: Twin-2K-500 [data](https://huggingface.co/datasets/LLM-Digital-Twin/Twin-2K-500) and [paper](https://arxiv.org/abs/2505.17479).
 
+**Repeat runs give similar results.** We ran the same campaign 5 times with new personas; the expected share of buyers stayed between 12.6% and 13.6% every time.
+
 ### Cheaper and more accurate than Microsoft TinyTroupe
 
 In our survey test, with the same model and the same personas:
@@ -153,7 +155,7 @@ In our survey test, with the same model and the same personas:
 
 Our error was lower in all four countries. <sub>Our own test: 244 personas, five questions on internet use. AgentMarketing asked for a likelihood, TinyTroupe yes or no; most of the gap comes from that. TinyTroupe ran through our own adapter, without prompt caching.</sub>
 
-[All tests, method and limits](docs/benchmarks.md)
+[Test results and limits](docs/benchmarks.md)
 
 ## Sources and papers
 

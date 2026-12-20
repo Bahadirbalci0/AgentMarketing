@@ -37,6 +37,19 @@ Same model, same 244 personas, same five questions, four countries:
 | Which product would more people buy? | 2,058 US adults, 40 grocery products ([Twin-2K-500](https://huggingface.co/datasets/LLM-Digital-Twin/Twin-2K-500)) | Rank correlation 0.74 |
 | How many would buy? | same | Panel 38%, people 43% |
 
+## Repeatability
+
+We ran the same coffee subscription campaign 5 times, each time with 100 newly created personas:
+
+| | Result over 5 runs |
+|---|---|
+| Expected buyers (average purchase likelihood) | 12.6–13.6% |
+| Most preferred message | the same in all 5 (49–60%) |
+| Two most chosen channels | the same in all 5 (friends and family, Instagram) |
+| Share answering "yes, I would buy" | 5–14%, less stable |
+
+Similar results show that the panel is consistent, not that it is right.
+
 ## Limits
 
 - The buying answers are what people said, not real sales, and cover well-known US products.

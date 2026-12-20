@@ -106,6 +106,8 @@ Panel gerçekçi bir benimseme segmenti karışımıyla kurulur (çoğu insan er
 
 **Hangi ürünün daha çok alınacağını iyi sıralıyor.** 40 market ürününde panelin sıralaması, ABD'de 2.058 gerçek kişiyle yapılan araştırmadaki "alırım" cevaplarına yakın çıktı (sıra korelasyonu 0,74). Kaynak: Twin-2K-500 [verisi](https://huggingface.co/datasets/LLM-Digital-Twin/Twin-2K-500) ve [makalesi](https://arxiv.org/abs/2505.17479).
 
+**Tekrarlayınca benzer sonuç veriyor.** Aynı kampanyayı yeni personalarla 5 kez çalıştırdık; beklenen alıcı oranı hep %12,6–13,6 arasında çıktı.
+
 ### Microsoft TinyTroupe'tan daha ucuz ve daha isabetli
 
 Anket testimizde, aynı model ve aynı personalarla:
@@ -117,7 +119,7 @@ Anket testimizde, aynı model ve aynı personalarla:
 
 Dört ülkenin dördünde de hatamız daha düşük çıktı. <sub>Kendi testimiz: 244 persona, internet kullanımıyla ilgili beş soru. AgentMarketing olasılık, TinyTroupe evet/hayır sordu; farkın çoğu bundan geliyor. TinyTroupe kendi adaptörümüzle, prompt önbelleği olmadan çalıştı.</sub>
 
-[Tüm testler, yöntem ve sınırlar](docs/benchmarks.tr.md)
+[Test sonuçları ve sınırlar](docs/benchmarks.tr.md)
 
 ## Kaynaklar ve makaleler
 

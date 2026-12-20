@@ -37,6 +37,19 @@ Aynı model, aynı 244 persona, aynı beş soru, dört ülke:
 | Hangi ürün daha çok alınır? | 2.058 Amerikalı, 40 market ürünü ([Twin-2K-500](https://huggingface.co/datasets/LLM-Digital-Twin/Twin-2K-500)) | Sıra korelasyonu 0,74 |
 | Kaç kişi alır? | aynı | Panel %38, gerçek %43 |
 
+## Tekrarlanabilirlik
+
+Aynı kahve aboneliği kampanyasını, her seferinde yeni oluşturulan 100 personayla 5 kez çalıştırdık:
+
+| | 5 testin sonucu |
+|---|---|
+| Beklenen alıcı oranı (ortalama satın alma olasılığı) | %12,6–13,6 |
+| En çok tercih edilen mesaj | 5 testte de aynı (%49–60) |
+| En çok seçilen iki kanal | 5 testte de aynı (arkadaş ve aile, Instagram) |
+| "Evet, alırım" oranı | %5–14, daha oynak |
+
+Sonuçların birbirine yakın çıkması panelin tutarlı olduğunu gösterir, doğru olduğunu değil.
+
 ## Sınırlar
 
 - Satın alma cevapları insanların söyledikleri, gerçek satış değil; ürünler tanınmış ABD ürünleri.
